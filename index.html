@@ -113,6 +113,12 @@
       background: linear-gradient(90deg, #38bdf8, #818cf8) !important;
     }
 
+    /* Exam schedule card accent */
+    .exam-card-live {
+      border-color: rgba(16, 185, 129, 0.45) !important;
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.12);
+    }
+
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.12); }
     ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.5); border-radius: 99px; }
@@ -133,11 +139,19 @@
         <h1 class="font-display font-extrabold text-xl tracking-tight leading-none bg-gradient-to-r from-purple-700 via-fuchsia-600 to-indigo-600 dark:from-white dark:via-fuchsia-200 dark:to-indigo-200 bg-clip-text text-transparent">
           WordQuiz <span class="text-xs font-extrabold align-top bg-amber-400 text-slate-900 px-1.5 py-0.5 rounded-md ml-0.5">PRO</span>
         </h1>
-        <p class="text-[11px] text-slate-600 dark:text-purple-200/75 font-medium">Word • PDF • Text • Quizizz</p>
+        <p class="text-[11px] text-slate-600 dark:text-purple-200/75 font-medium">Hóa học 11 • Đề thi đang diễn ra • Render Ready</p>
       </div>
     </button>
 
-    <div class="flex items-center gap-1.5 sm:gap-2">
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+      <button onclick="openRoleModal()" id="header-role-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/35 text-fuchsia-800 dark:text-fuchsia-200 text-xs sm:text-sm font-extrabold transition" title="Đổi vai trò Thầy cô / Khách">
+        <i data-lucide="user-cog" class="w-4 h-4"></i>
+        <span id="header-role-label">Khách</span>
+      </button>
+      <button id="header-teacher-btn" onclick="openTeacherPortal()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-extrabold transition">
+        <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+        <span class="hidden md:inline">Quản lý đề &amp; Giờ thi</span>
+      </button>
       <button onclick="openLibraryModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/5 dark:bg-white/10 hover:bg-slate-900/10 dark:hover:bg-white/15 border border-slate-900/10 dark:border-white/10 text-xs sm:text-sm font-semibold transition">
         <i data-lucide="folder-heart" class="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-300"></i>
         <span class="hidden md:inline">Bộ đề đã lưu</span>
@@ -166,22 +180,68 @@
   <!-- Main Container -->
   <main class="w-full max-w-5xl mx-auto px-4 pb-16 pt-2">
 
-    <!-- ==================== VIEW 1: UPLOAD & INPUT ==================== -->
+    <!-- ==================== VIEW 1: UPLOAD, ROLE & ACTIVE EXAMS ==================== -->
     <section id="view-upload" class="animate-pop">
-      <div class="text-center max-w-2xl mx-auto mb-7">
+      <div class="text-center max-w-2xl mx-auto mb-6">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/30 text-fuchsia-700 dark:text-fuchsia-200 text-xs font-bold mb-3">
-          <i data-lucide="zap" class="w-3.5 h-3.5"></i> Hỗ trợ Trắc nghiệm • Đúng/Sai • Trả lời ngắn
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i> Hóa học 11 • Trắc nghiệm • Đúng/Sai • Trả lời ngắn
         </div>
         <h2 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-3">
           Tải file Word / PDF,<br />
           <span class="bg-gradient-to-r from-fuchsia-600 via-pink-500 to-amber-500 dark:from-fuchsia-400 dark:via-pink-400 dark:to-amber-300 bg-clip-text text-transparent">Chơi ngay như Quizizz!</span>
         </h2>
         <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base">
-          Tự động đọc <span class="font-bold">.docx</span>, <span class="font-bold">.pdf</span>, <span class="font-bold">.txt</span>, <span class="font-bold">.json</span>. Giữ nguyên công thức hóa học, hỗ trợ Power-up &amp; lưu tiến độ ngay trên trình duyệt.
+          Chọn <b>Tài khoản Thầy cô</b> để cài đặt khung giờ diễn ra và quản lý đề thi, hoặc <b>Tiếp tục với tư cách Khách</b> để chọn đề thi đang diễn ra và làm bài ngay.
         </p>
       </div>
 
+      <!-- Role Entry Banner -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 max-w-3xl mx-auto mb-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="role-avatar-box" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center shadow shrink-0">
+            <i id="role-avatar-icon" data-lucide="user" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Vai trò hiện tại</div>
+            <div id="role-status-title" class="font-display font-extrabold text-base sm:text-lg">Khách / Học sinh</div>
+            <div id="role-status-desc" class="text-xs text-slate-600 dark:text-slate-300">Có thể làm các đề thi đang diễn ra hoặc tải file để tự luyện.</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+          <button onclick="openRoleModal('guest')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-900/10 dark:bg-white/10 hover:bg-slate-900/15 dark:hover:bg-white/15 border border-slate-900/10 dark:border-white/15 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="user-check" class="w-4 h-4 text-sky-500"></i> Tiếp tục tư cách Khách
+          </button>
+          <button onclick="openRoleModal('teacher')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center justify-center gap-1.5">
+            <i data-lucide="graduation-cap" class="w-4 h-4"></i> Tài khoản Thầy cô
+          </button>
+        </div>
+      </div>
+
+      <!-- Active & Scheduled Exams List -->
+      <div class="glass-card rounded-3xl p-4 sm:p-6 max-w-3xl mx-auto mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-display text-lg sm:text-xl font-extrabold flex items-center gap-2">
+              <i data-lucide="radio" class="w-5 h-5 text-emerald-500"></i> Danh sách đề thi đang diễn ra
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tự động cập nhật trạng thái &amp; đếm ngược theo khung thời gian thầy cô đã cài đặt.</p>
+          </div>
+          <div class="flex items-center gap-1.5" id="exam-filter-tabs">
+            <button onclick="setExamListFilter('live')" data-ef="live" class="ef-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition">Đang mở</button>
+            <button onclick="setExamListFilter('all')" data-ef="all" class="ef-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900/10 dark:bg-white/10 transition">Tất cả lịch</button>
+          </div>
+        </div>
+        <div id="active-exams-list" class="space-y-3"></div>
+      </div>
+
       <div class="glass-card rounded-3xl p-4 sm:p-6 max-w-3xl mx-auto">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="font-display text-base sm:text-lg font-extrabold flex items-center gap-2">
+            <i data-lucide="file-plus-2" class="w-4 h-4 text-fuchsia-500"></i> Tạo nhanh đề từ file hoặc văn bản
+          </h3>
+          <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Hỗ trợ .docx .pdf .txt .json</span>
+        </div>
+
         <!-- Input Tabs -->
         <div class="flex bg-slate-900/10 dark:bg-slate-900/50 p-1.5 rounded-2xl mb-5">
           <button id="tab-file" onclick="switchInputTab('file')" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white shadow-lg">
@@ -194,13 +254,13 @@
 
         <!-- Tab: File -->
         <div id="panel-file">
-          <div id="dropzone" class="relative border-2 border-dashed border-purple-500/50 hover:border-fuchsia-500 rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition-all bg-white/40 dark:bg-slate-900/30">
+          <div id="dropzone" class="relative border-2 border-dashed border-purple-500/50 hover:border-fuchsia-500 rounded-2xl p-7 sm:p-10 text-center cursor-pointer transition-all bg-white/40 dark:bg-slate-900/30">
             <input type="file" id="file-input" accept=".docx,.pdf,.txt,.json" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-purple-500/20 to-fuchsia-500/25 border border-purple-400/30 flex items-center justify-center">
-              <i data-lucide="upload-cloud" class="w-8 h-8 text-fuchsia-600 dark:text-fuchsia-300"></i>
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-purple-500/20 to-fuchsia-500/25 border border-purple-400/30 flex items-center justify-center">
+              <i data-lucide="upload-cloud" class="w-7 h-7 text-fuchsia-600 dark:text-fuchsia-300"></i>
             </div>
-            <h3 class="text-lg font-bold mb-1">Kéo &amp; thả file vào đây</h3>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">hoặc nhấn để chọn từ máy tính / điện thoại</p>
+            <h3 class="text-base sm:text-lg font-bold mb-1">Kéo &amp; thả file vào đây</h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-3">hoặc nhấn để chọn từ máy tính / điện thoại</p>
             <div class="flex flex-wrap justify-center gap-2 text-xs font-semibold">
               <span class="px-3 py-1 rounded-lg bg-blue-500/15 text-blue-700 dark:text-blue-200 border border-blue-400/30">.DOCX</span>
               <span class="px-3 py-1 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-200 border border-rose-400/30">.PDF</span>
@@ -253,11 +313,60 @@
         <div class="glass-card rounded-2xl p-4 flex items-start gap-3">
           <div class="p-2 rounded-xl bg-pink-500/20 text-pink-600 dark:text-pink-300"><i data-lucide="database" class="w-5 h-5"></i></div>
           <div>
-            <h4 class="font-bold text-sm">Lưu đề &amp; Xuất file</h4>
-            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Tự lưu bộ đề, lịch sử điểm và xuất ra .JSON / .TXT để chia sẻ.</p>
+            <h4 class="font-bold text-sm">Lịch thi &amp; Xếp hạng</h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Thầy cô đặt giờ mở/đóng đề, lưu localStorage &amp; hỗ trợ API MongoDB.</p>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ==================== VIEW 1B: TEACHER PORTAL (SCHEDULE & EXAMS) ==================== -->
+    <section id="view-teacher" class="hidden animate-pop max-w-4xl mx-auto">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 mb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold mb-1.5">
+            <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i> KHU VỰC THẦY CÔ
+          </div>
+          <h2 class="font-display text-2xl font-extrabold">Quản lý đề thi &amp; Cài đặt thời gian diễn ra</h2>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Thiết lập khung giờ bắt đầu, kết thúc hoặc mở tự do cho từng đề thi để học sinh/khách vào làm.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="createScheduledExamFromCurrent()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-xs sm:text-sm font-extrabold shadow-lg flex items-center gap-1.5 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Đăng đề hiện tại lên lịch
+          </button>
+          <button onclick="goHome()" class="px-3.5 py-2.5 rounded-xl bg-slate-900/10 dark:bg-white/10 hover:bg-slate-900/15 dark:hover:bg-white/15 text-xs sm:text-sm font-bold transition">
+            Về trang chính
+          </button>
+        </div>
+      </div>
+
+      <!-- Teacher Security & MongoDB Atlas API Config -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 mb-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-4 rounded-2xl bg-slate-900/5 dark:bg-slate-950/50 border border-slate-900/10 dark:border-white/10">
+          <div class="font-extrabold text-sm mb-2 flex items-center gap-1.5 text-amber-600 dark:text-amber-300">
+            <i data-lucide="key-round" class="w-4 h-4"></i> Đổi mã / mật khẩu tài khoản Thầy cô
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Mặc định: <code class="font-bold">GVHOA11</code>. Cập nhật để bảo vệ khu vực quản lý trên trình duyệt này.</p>
+          <div class="flex gap-2">
+            <input id="teacher-new-pass-input" type="text" placeholder="Mã thầy cô mới..." class="flex-1 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-300 dark:border-white/15 px-3 py-2 text-xs sm:text-sm font-bold outline-none focus:border-amber-400" />
+            <button onclick="saveTeacherPasscode()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold transition shrink-0">Lưu mã</button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-900/5 dark:bg-slate-950/50 border border-slate-900/10 dark:border-white/10">
+          <div class="font-extrabold text-sm mb-2 flex items-center gap-1.5 text-sky-600 dark:text-sky-300">
+            <i data-lucide="cloud" class="w-4 h-4"></i> Đồng bộ BXH chung (MongoDB Atlas API)
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Để trống nếu chỉ dùng <code class="font-bold">localStorage</code>; nhập URL API backend (ví dụ <code class="font-bold">https://.../api</code>) để đồng bộ điểm chung.</p>
+          <div class="flex gap-2">
+            <input id="mongo-api-url-input" type="url" placeholder="https://your-backend.onrender.com/api" class="flex-1 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-300 dark:border-white/15 px-3 py-2 text-xs sm:text-sm outline-none focus:border-sky-400" />
+            <button onclick="saveMongoApiUrl()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-extrabold transition shrink-0">Lưu API</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scheduled Exams Management Cards -->
+      <div id="teacher-exams-list" class="space-y-4"></div>
     </section>
 
     <!-- ==================== VIEW 2: PREVIEW & EDITOR ==================== -->
@@ -274,6 +383,9 @@
         <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           <button onclick="saveCurrentDeck(true)" class="px-3.5 py-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 text-indigo-700 dark:text-indigo-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
             <i data-lucide="save" class="w-4 h-4"></i> Lưu đề
+          </button>
+          <button onclick="createScheduledExamFromCurrent()" class="px-3.5 py-2.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/30 text-teal-800 dark:text-teal-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i> Cài giờ thi
           </button>
           <button onclick="exportDeck('json')" class="px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-800 dark:text-amber-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
             <i data-lucide="download" class="w-4 h-4"></i> .JSON
@@ -511,11 +623,73 @@
           <input id="lobby-class-input" type="text" maxlength="25" placeholder="Ví dụ: 11A1, Nhóm 2..." onkeydown="if(event.key==='Enter') confirmStartFromLobby();"
             class="w-full rounded-xl bg-white/90 dark:bg-slate-950/70 border border-slate-300 dark:border-white/15 focus:border-fuchsia-500 px-3.5 py-2.5 text-sm font-semibold outline-none" />
         </div>
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/5 dark:bg-white/5 text-xs">
+          <span class="text-slate-500 dark:text-slate-400 font-semibold">Vai trò ghi nhận:</span>
+          <span id="lobby-role-badge" class="font-extrabold text-fuchsia-600 dark:text-fuchsia-300">Khách / Học sinh</span>
+        </div>
       </div>
 
       <button onclick="confirmStartFromLobby()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition">
         <i data-lucide="play" class="w-5 h-5 fill-current"></i> BẮT ĐẦU LÀM BÀI
       </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ROLE SELECTOR (TEACHER / GUEST) ==================== -->
+  <div id="role-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-card bg-white/95 dark:bg-slate-900/95 rounded-3xl max-w-md w-full p-6 sm:p-7 animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-xl font-extrabold flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-fuchsia-500"></i> Chọn chế độ truy cập
+        </h3>
+        <button onclick="closeModal('role-modal')" class="p-2 rounded-xl bg-slate-900/10 dark:bg-white/10 hover:bg-slate-900/20 dark:hover:bg-white/20 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-5">
+        <button id="role-tab-guest" onclick="switchRoleModalMode('guest')" class="p-3.5 rounded-2xl border-2 text-left transition border-sky-500 bg-sky-500/10">
+          <div class="font-extrabold text-sm flex items-center gap-1.5 text-sky-700 dark:text-sky-300">
+            <i data-lucide="user" class="w-4 h-4"></i> Tư cách Khách
+          </div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Vào thẳng danh sách đề thi đang diễn ra &amp; làm bài.</p>
+        </button>
+        <button id="role-tab-teacher" onclick="switchRoleModalMode('teacher')" class="p-3.5 rounded-2xl border-2 text-left transition border-slate-300/60 dark:border-white/15 bg-slate-900/5 dark:bg-white/5">
+          <div class="font-extrabold text-sm flex items-center gap-1.5 text-amber-600 dark:text-amber-300">
+            <i data-lucide="graduation-cap" class="w-4 h-4"></i> Tài khoản Thầy cô
+          </div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Cài đặt thời gian diễn ra, mở/đóng đề &amp; quản lý kho đề.</p>
+        </button>
+      </div>
+
+      <!-- Guest Form -->
+      <div id="role-guest-panel" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Tên hiển thị của bạn</label>
+          <input id="role-guest-name" type="text" maxlength="40" placeholder="Ví dụ: Khánh Linh..." class="w-full rounded-xl bg-white/90 dark:bg-slate-950/70 border border-slate-300 dark:border-white/15 focus:border-sky-500 px-3.5 py-2.5 text-sm font-bold outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Lớp / Nhóm</label>
+          <input id="role-guest-class" type="text" maxlength="25" placeholder="Ví dụ: 11A1..." class="w-full rounded-xl bg-white/90 dark:bg-slate-950/70 border border-slate-300 dark:border-white/15 focus:border-sky-500 px-3.5 py-2.5 text-sm font-semibold outline-none" />
+        </div>
+        <button onclick="confirmGuestRole()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg transition">
+          Tiếp tục với tư cách Khách
+        </button>
+      </div>
+
+      <!-- Teacher Form -->
+      <div id="role-teacher-panel" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Tên tài khoản Thầy cô</label>
+          <input id="role-teacher-name" type="text" maxlength="40" placeholder="Ví dụ: Thầy Minh / Cô Lan..." class="w-full rounded-xl bg-white/90 dark:bg-slate-950/70 border border-slate-300 dark:border-white/15 focus:border-amber-500 px-3.5 py-2.5 text-sm font-bold outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Mã truy cập Thầy cô</label>
+          <input id="role-teacher-code" type="password" placeholder="Mặc định: GVHOA11" onkeydown="if(event.key==='Enter') confirmTeacherRole();" class="w-full rounded-xl bg-white/90 dark:bg-slate-950/70 border border-slate-300 dark:border-white/15 focus:border-amber-500 px-3.5 py-2.5 text-sm font-bold outline-none" />
+          <div class="text-[11px] text-amber-700 dark:text-amber-300 mt-1">Mã mặc định để trải nghiệm nhanh: <b>GVHOA11</b></div>
+        </div>
+        <button onclick="confirmTeacherRole()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-extrabold text-sm shadow-lg transition">
+          Đăng nhập &amp; Cài đặt thời gian đề thi
+        </button>
+      </div>
     </div>
   </div>
 
@@ -619,12 +793,20 @@ d) Có thể dùng NaOH để hấp thụ SO2. (Đ)
     const STORAGE_THEME = 'wordquiz_pro_theme_v1';
     const STORAGE_PLAYER = 'wordquiz_pro_player_v1';
     const STORAGE_LEADERBOARD = 'wordquiz_pro_leaderboard_v1';
+    const STORAGE_SCHEDULED_EXAMS = 'wordquiz_pro_scheduled_exams_v1';
+    const STORAGE_ROLE = 'wordquiz_pro_role_v1';
+    const STORAGE_TEACHER_PASS = 'wordquiz_pro_teacher_pass_v1';
+    const STORAGE_MONGO_API = 'wordquiz_pro_mongo_api_v1';
     const LABELS = ['A', 'B', 'C', 'D', 'E'];
 
     let quizQuestions = [];
     let currentDeckId = null;
     let editorFilter = 'all';
+    let examListFilter = 'live';
     let playerInfo = { name: '', className: '' };
+    let currentRole = 'guest'; // 'guest' | 'teacher'
+    let teacherDisplayName = 'Thầy/Cô Hóa 11';
+    let activeExamContext = null; // { id, title, durationMinutes }
     let pendingCustomList = null;
 
     let gameQuestions = [];
@@ -652,11 +834,497 @@ d) Có thể dùng NaOH để hấp thụ SO2. (Đ)
     window.addEventListener('DOMContentLoaded', () => {
       initTheme();
       loadPlayerInfo();
+      loadRoleState();
+      ensureSeedScheduledExams();
       ensureSeedLeaderboard();
+      renderActiveExamsList();
+      setInterval(() => {
+        if (!document.getElementById('view-upload').classList.contains('hidden')) {
+          renderActiveExamsList();
+        }
+      }, 15000);
       lucide.createIcons();
       setupDropzone();
       setupKeyboardShortcuts();
     });
+
+    // ==================== ROLE & TEACHER SCHEDULED EXAMS ====================
+    function getTeacherPasscode() {
+      return localStorage.getItem(STORAGE_TEACHER_PASS) || 'GVHOA11';
+    }
+
+    function getMongoApiUrl() {
+      return (localStorage.getItem(STORAGE_MONGO_API) || '').trim().replace(/\/+$/, '');
+    }
+
+    function loadRoleState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_ROLE) || '{}');
+        currentRole = saved.role === 'teacher' ? 'teacher' : 'guest';
+        teacherDisplayName = saved.teacherName || 'Thầy/Cô Hóa 11';
+      } catch {
+        currentRole = 'guest';
+      }
+      updateRoleUI();
+    }
+
+    function saveRoleState() {
+      localStorage.setItem(STORAGE_ROLE, JSON.stringify({ role: currentRole, teacherName: teacherDisplayName }));
+      updateRoleUI();
+    }
+
+    function updateRoleUI() {
+      const isTeacher = currentRole === 'teacher';
+      document.getElementById('header-role-label').textContent = isTeacher ? `Thầy cô` : 'Khách';
+      const tBtn = document.getElementById('header-teacher-btn');
+      if (isTeacher) {
+        tBtn.classList.remove('hidden');
+        tBtn.classList.add('flex');
+      } else {
+        tBtn.classList.add('hidden');
+        tBtn.classList.remove('flex');
+      }
+
+      document.getElementById('role-status-title').textContent = isTeacher
+        ? `Tài khoản Thầy cô (${teacherDisplayName})`
+        : (playerInfo.name ? `Khách: ${playerInfo.name}` : 'Khách / Học sinh');
+      document.getElementById('role-status-desc').textContent = isTeacher
+        ? 'Có quyền cài đặt thời gian diễn ra, mở/đóng đề thi và cấu hình kết nối.'
+        : 'Có thể chọn đề thi đang diễn ra để làm bài ngay hoặc tự tải đề luyện tập.';
+
+      const avBox = document.getElementById('role-avatar-box');
+      const avIcon = document.getElementById('role-avatar-icon');
+      avBox.className = `w-11 h-11 rounded-2xl text-white flex items-center justify-center shadow shrink-0 ${
+        isTeacher ? 'bg-gradient-to-br from-amber-500 to-orange-600' : 'bg-gradient-to-br from-indigo-500 to-sky-500'
+      }`;
+      avIcon.setAttribute('data-lucide', isTeacher ? 'graduation-cap' : 'user');
+
+      const lobbyBadge = document.getElementById('lobby-role-badge');
+      if (lobbyBadge) {
+        lobbyBadge.textContent = isTeacher ? `Thầy cô (${teacherDisplayName})` : 'Khách / Học sinh';
+      }
+      lucide.createIcons();
+    }
+
+    function openRoleModal(preferredTab = null) {
+      document.getElementById('role-guest-name').value = playerInfo.name || '';
+      document.getElementById('role-guest-class').value = playerInfo.className || '';
+      document.getElementById('role-teacher-name').value = teacherDisplayName || '';
+      document.getElementById('role-teacher-code').value = '';
+      switchRoleModalMode(preferredTab || currentRole);
+      openModal('role-modal');
+    }
+
+    function switchRoleModalMode(mode) {
+      const gTab = document.getElementById('role-tab-guest');
+      const tTab = document.getElementById('role-tab-teacher');
+      const gPanel = document.getElementById('role-guest-panel');
+      const tPanel = document.getElementById('role-teacher-panel');
+      if (mode === 'teacher') {
+        tTab.className = 'p-3.5 rounded-2xl border-2 text-left transition border-amber-500 bg-amber-500/15';
+        gTab.className = 'p-3.5 rounded-2xl border-2 text-left transition border-slate-300/60 dark:border-white/15 bg-slate-900/5 dark:bg-white/5';
+        tPanel.classList.remove('hidden');
+        gPanel.classList.add('hidden');
+      } else {
+        gTab.className = 'p-3.5 rounded-2xl border-2 text-left transition border-sky-500 bg-sky-500/15';
+        tTab.className = 'p-3.5 rounded-2xl border-2 text-left transition border-slate-300/60 dark:border-white/15 bg-slate-900/5 dark:bg-white/5';
+        gPanel.classList.remove('hidden');
+        tPanel.classList.add('hidden');
+      }
+    }
+
+    function confirmGuestRole() {
+      const name = document.getElementById('role-guest-name').value.trim();
+      const cls = document.getElementById('role-guest-class').value.trim();
+      if (name || cls) savePlayerInfo(name || playerInfo.name, cls);
+      currentRole = 'guest';
+      saveRoleState();
+      closeModal('role-modal');
+      renderActiveExamsList();
+      showToast('Đã chuyển sang chế độ Khách / Học sinh', 'info');
+    }
+
+    function confirmTeacherRole() {
+      const code = document.getElementById('role-teacher-code').value.trim();
+      if (code !== getTeacherPasscode()) {
+        return showToast('Mã truy cập Thầy cô chưa đúng! (Mặc định: GVHOA11)', 'error');
+      }
+      const tName = document.getElementById('role-teacher-name').value.trim();
+      if (tName) teacherDisplayName = tName;
+      currentRole = 'teacher';
+      saveRoleState();
+      closeModal('role-modal');
+      showToast(`Xin chào ${teacherDisplayName}! Đã mở quyền quản lý đề thi.`, 'success');
+      openTeacherPortal();
+    }
+
+    function openTeacherPortal() {
+      if (currentRole !== 'teacher') {
+        openRoleModal('teacher');
+        return;
+      }
+      document.getElementById('teacher-new-pass-input').value = '';
+      document.getElementById('mongo-api-url-input').value = getMongoApiUrl();
+      renderTeacherExamsList();
+      showView('view-teacher');
+    }
+
+    function saveTeacherPasscode() {
+      const val = document.getElementById('teacher-new-pass-input').value.trim();
+      if (!val || val.length < 4) return showToast('Mã Thầy cô cần ít nhất 4 ký tự!', 'warning');
+      localStorage.setItem(STORAGE_TEACHER_PASS, val);
+      document.getElementById('teacher-new-pass-input').value = '';
+      showToast('Đã cập nhật mã truy cập Thầy cô!', 'success');
+    }
+
+    function saveMongoApiUrl() {
+      const url = document.getElementById('mongo-api-url-input').value.trim().replace(/\/+$/, '');
+      if (url) localStorage.setItem(STORAGE_MONGO_API, url);
+      else localStorage.removeItem(STORAGE_MONGO_API);
+      showToast(url ? 'Đã lưu địa chỉ API MongoDB Atlas!' : 'Đã xóa cấu hình API (dùng localStorage cục bộ).', 'info');
+    }
+
+    function toLocalDatetimeInput(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatShortDateTime(isoStr) {
+      if (!isoStr) return 'Không giới hạn';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return 'Không giới hạn';
+      return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+    }
+
+    function formatCountdown(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const days = Math.floor(totalSec / 86400);
+      const hrs = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (days > 0) return `${days}d ${hrs}h ${mins}m`;
+      if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
+      return `${mins}m ${secs}s`;
+    }
+
+    function getExamStatus(exam, nowMs = Date.now()) {
+      if (exam.forceClosed) {
+        return { code: 'closed', label: 'Đã đóng bởi GV', badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400/35', canPlay: false, countdownText: 'GV đã tạm đóng đề' };
+      }
+      if (exam.openAlways) {
+        return { code: 'live', label: 'Đang mở tự do', badgeClass: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-400/40', canPlay: true, countdownText: 'Mở 24/7 không giới hạn giờ' };
+      }
+      const startMs = exam.startAt ? new Date(exam.startAt).getTime() : null;
+      const endMs = exam.endAt ? new Date(exam.endAt).getTime() : null;
+
+      if (startMs && nowMs < startMs) {
+        return { code: 'upcoming', label: 'Sắp diễn ra', badgeClass: 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-400/40', canPlay: false, countdownText: `Mở sau ${formatCountdown(startMs - nowMs)}` };
+      }
+      if (endMs && nowMs > endMs) {
+        return { code: 'ended', label: 'Đã kết thúc', badgeClass: 'bg-slate-500/20 text-slate-600 dark:text-slate-300 border-slate-400/35', canPlay: false, countdownText: 'Đã hết thời gian làm bài' };
+      }
+      return {
+        code: 'live',
+        label: 'Đang diễn ra',
+        badgeClass: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-400/45',
+        canPlay: true,
+        countdownText: endMs ? `Còn ${formatCountdown(endMs - nowMs)}` : 'Đang mở làm bài'
+      };
+    }
+
+    function ensureSeedScheduledExams() {
+      const existing = getScheduledExams();
+      if (existing.length > 0) return;
+      const now = Date.now();
+      const seedExams = [
+        {
+          id: 'exam_hoa11_gk1',
+          title: 'Kiểm tra nhanh Hóa 11 – Nitrogen, Ammonia & Cân bằng',
+          classTarget: 'Khối 11 (Tất cả)',
+          teacherName: 'Cô Lan Anh',
+          durationSec: 25,
+          openAlways: false,
+          forceClosed: false,
+          startAt: new Date(now - 20 * 60 * 1000).toISOString(),
+          endAt: new Date(now + 2 * 60 * 60 * 1000).toISOString(),
+          questions: [
+            { type: 'mcq', text: 'The nitrogen molecule (N2) is chemically inert at room temperature because it has a strong:', options: ['ionic bond.', 'single bond.', 'double bond.', 'triple bond (N≡N).'], correctIndex: 3 },
+            { type: 'mcq', text: 'Trong phòng thí nghiệm, để làm khô khí NH3 ẩm, người ta dẫn khí qua ống chứa:', options: ['H2SO4 đặc', 'CaO khan', 'P2O5 khan', 'HCl đặc'], correctIndex: 1 },
+            { type: 'tf', text: 'Xét tính đúng / sai về tổng hợp ammonia theo quy trình Haber:', items: [
+              { label: 'a', text: 'Phản ứng thuận tỏa nhiệt (ΔrH < 0).', answer: true },
+              { label: 'b', text: 'Tăng áp suất làm cân bằng chuyển dịch theo chiều thuận.', answer: true },
+              { label: 'c', text: 'Chất xúc tác Fe làm tăng hiệu suất cân bằng.', answer: false },
+              { label: 'd', text: 'Tách bớt NH3 ra khỏi hệ giúp chuyển dịch chiều thuận.', answer: true }
+            ] },
+            { type: 'short', text: 'Trong sơ đồ chuyển hóa khí quyển khi có sấm sét: N2 -> NO -> NO2 -> HNO3 -> H+ + NO3-, có bao nhiêu giai đoạn là phản ứng oxi hóa – khử?', answer: '3' }
+          ]
+        },
+        {
+          id: 'exam_hoa11_huuco',
+          title: 'Ôn tập Hữu cơ 11 – Danh pháp, Đồng phân & Phổ IR/MS',
+          classTarget: '11A1, 11A2, 11A3',
+          teacherName: 'Thầy Minh Đức',
+          durationSec: 30,
+          openAlways: true,
+          forceClosed: false,
+          startAt: new Date(now - 60 * 60 * 1000).toISOString(),
+          endAt: new Date(now + 24 * 60 * 60 * 1000).toISOString(),
+          questions: [
+            { type: 'mcq', text: 'Infrared (IR) spectroscopy is mainly used in organic chemistry to identify:', options: ['molecular mass.', 'functional groups.', 'elemental percentages.', 'boiling point.'], correctIndex: 1 },
+            { type: 'tf', text: 'Xét ethanol (CH3-CH2-OH) và dimethyl ether (CH3-O-CH3):', items: [
+              { label: 'a', text: 'Cả hai đều là dẫn xuất của hydrocarbon.', answer: true },
+              { label: 'b', text: 'Hai chất có cùng công thức phân tử C2H6O.', answer: true },
+              { label: 'c', text: 'Dimethyl ether có tín hiệu -OH ở 3500–3200 cm^-1.', answer: false },
+              { label: 'd', text: 'Ethanol sôi ở nhiệt độ cao hơn dimethyl ether.', answer: true }
+            ] },
+            { type: 'short', text: 'Có bao nhiêu đồng phân cấu tạo mạch hở ứng với công thức phân tử C3H8O?', answer: '3' }
+          ]
+        },
+        {
+          id: 'exam_hoa11_ca_tiet',
+          title: 'Mini Test Ca 2 – Sulfur & Sulfuric Acid (Sắp mở)',
+          classTarget: '11B1, 11B2',
+          teacherName: 'Cô Lan Anh',
+          durationSec: 20,
+          openAlways: false,
+          forceClosed: false,
+          startAt: new Date(now + 45 * 60 * 1000).toISOString(),
+          endAt: new Date(now + 3 * 60 * 60 * 1000).toISOString(),
+          questions: [
+            { type: 'mcq', text: 'Eutrophication in ponds and lakes is mainly caused by excessive levels of which ions?', options: ['Na+ and K+', 'Ca2+ and Mg2+', 'NO3- and PO4^3-', 'Cl- and SO4^2-'], correctIndex: 2 },
+            { type: 'short', text: 'Cho các khí: CO, H2, SO2, O2, NH3. Có bao nhiêu khí có thể được làm khô bằng H2SO4 đặc?', answer: '4' }
+          ]
+        }
+      ];
+      localStorage.setItem(STORAGE_SCHEDULED_EXAMS, JSON.stringify(seedExams));
+    }
+
+    function getScheduledExams() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_SCHEDULED_EXAMS) || '[]'); } catch { return []; }
+    }
+
+    function saveScheduledExams(list) {
+      localStorage.setItem(STORAGE_SCHEDULED_EXAMS, JSON.stringify(list));
+    }
+
+    function setExamListFilter(f) {
+      examListFilter = f;
+      document.querySelectorAll('#exam-filter-tabs .ef-btn').forEach(btn => {
+        const active = btn.dataset.ef === f;
+        btn.className = `ef-btn px-3 py-1.5 rounded-xl text-xs transition ${active ? 'font-extrabold bg-emerald-600 text-white' : 'font-bold bg-slate-900/10 dark:bg-white/10'}`;
+      });
+      renderActiveExamsList();
+    }
+
+    function renderActiveExamsList() {
+      const container = document.getElementById('active-exams-list');
+      if (!container) return;
+      const exams = getScheduledExams();
+      const now = Date.now();
+      const enriched = exams.map(ex => ({ ex, st: getExamStatus(ex, now) }));
+      const filtered = examListFilter === 'live' ? enriched.filter(x => x.st.canPlay) : enriched;
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="p-6 rounded-2xl bg-slate-900/5 dark:bg-white/5 border border-dashed border-slate-400/30 text-center">
+          <div class="text-sm font-bold mb-1">Hiện chưa có đề thi nào đang trong khung giờ mở.</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Bấm "Tất cả lịch" để xem đề sắp diễn ra, hoặc mở quyền Thầy cô để cài lại khung thời gian.</div>
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(({ ex, st }) => `
+        <div class="p-4 rounded-2xl border bg-white/60 dark:bg-slate-900/45 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${st.canPlay ? 'exam-card-live border-emerald-400/40' : 'border-slate-900/10 dark:border-white/10 opacity-85'}">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${st.badgeClass}">${st.label}</span>
+              <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-300">${escapeHtml(ex.classTarget || 'Tự do')}</span>
+              <span class="text-[11px] font-bold text-amber-600 dark:text-amber-300">⏱ ${st.countdownText}</span>
+            </div>
+            <div class="font-display font-extrabold text-sm sm:text-base">${escapeHtml(ex.title)}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              ${ex.questions.length} câu • GV: ${escapeHtml(ex.teacherName || 'Thầy/Cô')} • ${ex.openAlways ? 'Mở tự do' : `${formatShortDateTime(ex.startAt)} → ${formatShortDateTime(ex.endAt)}`}
+            </div>
+          </div>
+          <div class="shrink-0 flex items-center gap-2">
+            ${st.canPlay
+              ? `<button onclick="launchScheduledExam('${ex.id}')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-xs sm:text-sm font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="play" class="w-4 h-4 fill-current"></i> Vào làm bài
+                </button>`
+              : `<span class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-slate-900/10 dark:bg-white/10 text-xs font-bold text-slate-500 dark:text-slate-400">${st.label}</span>`
+            }
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function launchScheduledExam(examId) {
+      const ex = getScheduledExams().find(x => x.id === examId);
+      if (!ex) return showToast('Không tìm thấy đề thi!', 'error');
+      const st = getExamStatus(ex);
+      if (!st.canPlay) return showToast(`Đề thi hiện đang ở trạng thái: ${st.label}`, 'warning');
+
+      quizQuestions = normalizeImportedQuestions(ex.questions);
+      document.getElementById('deck-title-input').value = ex.title;
+      document.getElementById('setting-timer').value = String(ex.durationSec || 25);
+      activeExamContext = { id: ex.id, title: ex.title };
+      currentDeckId = ex.id;
+      openLobbyModal(quizQuestions);
+    }
+
+    function createScheduledExamFromCurrent() {
+      if (!quizQuestions.length) {
+        loadSampleChemistryQuiz();
+      }
+      const title = document.getElementById('deck-title-input')?.value.trim() || 'Đề thi Hóa học 11 mới';
+      const now = Date.now();
+      const exams = getScheduledExams();
+      const newExam = {
+        id: 'exam_' + now,
+        title,
+        classTarget: 'Khối 11',
+        teacherName: teacherDisplayName || 'Thầy/Cô Hóa 11',
+        durationSec: parseInt(document.getElementById('setting-timer')?.value || '25', 10) || 25,
+        openAlways: false,
+        forceClosed: false,
+        startAt: new Date(now - 5 * 60 * 1000).toISOString(),
+        endAt: new Date(now + 2 * 60 * 60 * 1000).toISOString(),
+        questions: JSON.parse(JSON.stringify(quizQuestions))
+      };
+      exams.unshift(newExam);
+      saveScheduledExams(exams);
+      renderActiveExamsList();
+      showToast(`Đã đưa "${title}" vào danh sách đề thi đang diễn ra!`, 'success');
+      if (currentRole === 'teacher') {
+        renderTeacherExamsList();
+        showView('view-teacher');
+      }
+    }
+
+    function renderTeacherExamsList() {
+      const container = document.getElementById('teacher-exams-list');
+      const exams = getScheduledExams();
+      const now = Date.now();
+
+      if (!exams.length) {
+        container.innerHTML = '<div class="glass-card rounded-2xl p-6 text-center text-sm text-slate-500">Chưa có đề thi nào trong lịch. Hãy bấm "Đăng đề hiện tại lên lịch".</div>';
+        return;
+      }
+
+      container.innerHTML = exams.map(ex => {
+        const st = getExamStatus(ex, now);
+        return `
+          <div class="glass-card rounded-3xl p-5 border border-slate-900/10 dark:border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold border ${st.badgeClass}">${st.label}</span>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">${ex.questions.length} câu • ${st.countdownText}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleTeacherForceClose('${ex.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${ex.forceClosed ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-400/40' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/40'}">
+                  ${ex.forceClosed ? 'Mở lại đề' : 'Tạm đóng đề'}
+                </button>
+                <button onclick="deleteTeacherExam('${ex.id}')" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-600 dark:text-rose-300 transition" title="Xóa đề thi">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Tên đề thi</label>
+                <input id="tex-title-${ex.id}" type="text" value="${escapeHtml(ex.title)}" class="w-full rounded-xl bg-white/85 dark:bg-slate-900/70 border border-slate-300 dark:border-white/15 px-3 py-2 text-sm font-bold outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Lớp / Nhóm áp dụng</label>
+                <input id="tex-class-${ex.id}" type="text" value="${escapeHtml(ex.classTarget || '')}" class="w-full rounded-xl bg-white/85 dark:bg-slate-900/70 border border-slate-300 dark:border-white/15 px-3 py-2 text-sm font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Thời gian / câu (giây)</label>
+                <input id="tex-dur-${ex.id}" type="number" min="5" max="180" value="${ex.durationSec || 25}" class="w-full rounded-xl bg-white/85 dark:bg-slate-900/70 border border-slate-300 dark:border-white/15 px-3 py-2 text-sm font-bold outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Thời gian bắt đầu</label>
+                <input id="tex-start-${ex.id}" type="datetime-local" value="${toLocalDatetimeInput(ex.startAt)}" ${ex.openAlways ? 'disabled' : ''} class="w-full rounded-xl bg-white/85 dark:bg-slate-900/70 border border-slate-300 dark:border-white/15 px-3 py-2 text-xs font-semibold outline-none disabled:opacity-45" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Thời gian kết thúc</label>
+                <input id="tex-end-${ex.id}" type="datetime-local" value="${toLocalDatetimeInput(ex.endAt)}" ${ex.openAlways ? 'disabled' : ''} class="w-full rounded-xl bg-white/85 dark:bg-slate-900/70 border border-slate-300 dark:border-white/15 px-3 py-2 text-xs font-semibold outline-none disabled:opacity-45" />
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/5 dark:bg-white/5 border border-slate-900/10 dark:border-white/10 text-xs font-bold cursor-pointer select-none">
+                  <input id="tex-always-${ex.id}" type="checkbox" ${ex.openAlways ? 'checked' : ''} onchange="saveTeacherExamSchedule('${ex.id}')" class="w-4 h-4 accent-emerald-500" />
+                  Mở tự do
+                </label>
+                <button onclick="saveTeacherExamSchedule('${ex.id}')" class="flex-1 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white text-xs font-extrabold shadow transition">
+                  Lưu giờ thi
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function saveTeacherExamSchedule(examId) {
+      const exams = getScheduledExams();
+      const idx = exams.findIndex(x => x.id === examId);
+      if (idx < 0) return;
+
+      const title = document.getElementById(`tex-title-${examId}`).value.trim() || exams[idx].title;
+      const classTarget = document.getElementById(`tex-class-${examId}`).value.trim();
+      const durationSec = parseInt(document.getElementById(`tex-dur-${examId}`).value, 10) || 25;
+      const openAlways = document.getElementById(`tex-always-${examId}`).checked;
+      const startVal = document.getElementById(`tex-start-${examId}`).value;
+      const endVal = document.getElementById(`tex-end-${examId}`).value;
+
+      const startIso = startVal ? new Date(startVal).toISOString() : null;
+      const endIso = endVal ? new Date(endVal).toISOString() : null;
+
+      if (!openAlways && startIso && endIso && new Date(endIso) <= new Date(startIso)) {
+        return showToast('Thời gian kết thúc phải sau thời gian bắt đầu!', 'warning');
+      }
+
+      exams[idx] = {
+        ...exams[idx],
+        title,
+        classTarget,
+        durationSec,
+        openAlways,
+        startAt: startIso,
+        endAt: endIso
+      };
+      saveScheduledExams(exams);
+      renderTeacherExamsList();
+      renderActiveExamsList();
+      showToast(`Đã cập nhật lịch thi cho "${title}"!`, 'success');
+    }
+
+    function toggleTeacherForceClose(examId) {
+      const exams = getScheduledExams();
+      const idx = exams.findIndex(x => x.id === examId);
+      if (idx < 0) return;
+      exams[idx].forceClosed = !exams[idx].forceClosed;
+      saveScheduledExams(exams);
+      renderTeacherExamsList();
+      renderActiveExamsList();
+      showToast(exams[idx].forceClosed ? 'Đã tạm đóng đề thi.' : 'Đã mở lại đề thi theo lịch.', 'info');
+    }
+
+    function deleteTeacherExam(examId) {
+      const exams = getScheduledExams().filter(x => x.id !== examId);
+      saveScheduledExams(exams);
+      renderTeacherExamsList();
+      renderActiveExamsList();
+      showToast('Đã xóa đề thi khỏi danh sách.', 'info');
+    }
 
     function loadPlayerInfo() {
       try {
@@ -672,6 +1340,7 @@ d) Có thể dùng NaOH để hấp thụ SO2. (Đ)
     function savePlayerInfo(name, className) {
       playerInfo = { name: name.trim(), className: className.trim() };
       localStorage.setItem(STORAGE_PLAYER, JSON.stringify(playerInfo));
+      updateRoleUI();
     }
 
     function openLobbyModal(customList = null) {
@@ -683,6 +1352,7 @@ d) Có thể dùng NaOH để hấp thụ SO2. (Đ)
       document.getElementById('lobby-q-count').textContent = source.length;
       document.getElementById('lobby-name-input').value = playerInfo.name || '';
       document.getElementById('lobby-class-input').value = playerInfo.className || '';
+      updateRoleUI();
       openModal('lobby-modal');
       setTimeout(() => document.getElementById('lobby-name-input')?.focus(), 80);
     }
@@ -699,508 +1369,12 @@ d) Có thể dùng NaOH để hấp thụ SO2. (Đ)
     }
 
     function formatPlayerBadge() {
-      if (!playerInfo.name) return 'Người chơi';
-      return playerInfo.className ? `${playerInfo.name} (${playerInfo.className})` : playerInfo.name;
+      const roleTag = currentRole === 'teacher' ? 'GV' : 'Khách';
+      if (!playerInfo.name) return roleTag;
+      return playerInfo.className ? `${playerInfo.name} (${playerInfo.className} • ${roleTag})` : `${playerInfo.name} (${roleTag})`;
     }
 
-    // ==================== LEADERBOARD ====================
-    function ensureSeedLeaderboard() {
-      const existing = getLeaderboard();
-      if (existing.length > 0) return;
-      const seed = [
-        { id: 'seed_1', deckTitle: 'Đề mẫu Hóa học 11 (Đủ 3 dạng)', playerName: 'Minh Khôi', className: '11A1', score: 6850, accuracy: 100, maxStreak: 7, timeSec: 42, date: new Date(Date.now() - 86400000 * 2).toISOString() },
-        { id: 'seed_2', deckTitle: 'Đề mẫu Hóa học 11 (Đủ 3 dạng)', playerName: 'Lan Anh', className: '11A2', score: 5420, accuracy: 86, maxStreak: 5, timeSec: 58, date: new Date(Date.now() - 86400000).toISOString() },
-        { id: 'seed_3', deckTitle: 'Đề mẫu Hóa học 11 (Đủ 3 dạng)', playerName: 'Gia Huy', className: '11B1', score: 4180, accuracy: 71, maxStreak: 3, timeSec: 74, date: new Date(Date.now() - 3600000 * 6).toISOString() }
-      ];
-      localStorage.setItem(STORAGE_LEADERBOARD, JSON.stringify(seed));
-    }
-
-    function getLeaderboard() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_LEADERBOARD) || '[]'); } catch { return []; }
-    }
-
-    function sortLeaderboardEntries(entries) {
-      return [...entries].sort((a, b) =>
-        (b.score - a.score) ||
-        (b.accuracy - a.accuracy) ||
-        (b.maxStreak - a.maxStreak) ||
-        (a.timeSec - b.timeSec)
-      );
-    }
-
-    function recordLeaderboardScore(entry) {
-      const list = getLeaderboard();
-      list.push(entry);
-      const sorted = sortLeaderboardEntries(list).slice(0, 100);
-      localStorage.setItem(STORAGE_LEADERBOARD, JSON.stringify(sorted));
-    }
-
-    function resetLeaderboard() {
-      localStorage.removeItem(STORAGE_LEADERBOARD);
-      ensureSeedLeaderboard();
-      renderLeaderboardModal();
-      showToast('Đã đặt lại bảng xếp hạng về mốc mẫu', 'info');
-    }
-
-    function renderLeaderboardRows(entries, highlightId = null) {
-      if (!entries.length) {
-        return '<div class="text-center py-8 text-sm text-slate-500 dark:text-slate-400">Chưa có kỷ lục nào cho bộ đề này. Hãy chơi và giành Top 1!</div>';
-      }
-      const medals = ['🥇', '🥈', '🥉'];
-      return sortLeaderboardEntries(entries).slice(0, 15).map((item, idx) => {
-        const rankBadge = medals[idx] || `<span class="font-extrabold text-xs text-slate-500 dark:text-slate-400">#${idx + 1}</span>`;
-        const isMe = highlightId && item.id === highlightId;
-        return `
-          <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${isMe ? 'bg-fuchsia-500/15 border-fuchsia-400/60 shadow-md' : 'bg-slate-900/5 dark:bg-white/5 border-slate-900/10 dark:border-white/10'}">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center text-lg shrink-0">${rankBadge}</div>
-              <div class="min-w-0">
-                <div class="font-extrabold text-sm sm:text-base truncate">
-                  ${escapeHtml(item.playerName)}
-                  ${item.className ? `<span class="ml-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-200">${escapeHtml(item.className)}</span>` : ''}
-                </div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  ${escapeHtml(item.deckTitle)} • 🔥 ${item.maxStreak} • ⏱ ${item.timeSec}s
-                </div>
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              <div class="font-extrabold text-sm sm:text-base text-amber-600 dark:text-amber-300">${item.score} đ</div>
-              <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">${item.accuracy}% đúng</div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function openLeaderboardModal() {
-      const all = getLeaderboard();
-      const currentTitle = document.getElementById('deck-title-input')?.value.trim() || '';
-      const deckNames = Array.from(new Set(['ALL', ...all.map(x => x.deckTitle), ...(currentTitle ? [currentTitle] : [])]));
-      const select = document.getElementById('leaderboard-deck-filter');
-      select.innerHTML = deckNames.map(d =>
-        `<option value="${escapeHtml(d)}" ${d === currentTitle ? 'selected' : ''}>${d === 'ALL' ? 'Tất cả bộ đề' : escapeHtml(d)}</option>`
-      ).join('');
-      renderLeaderboardModal();
-      openModal('leaderboard-modal');
-    }
-
-    function renderLeaderboardModal() {
-      const filterVal = document.getElementById('leaderboard-deck-filter').value;
-      const all = getLeaderboard();
-      const filtered = filterVal === 'ALL' ? all : all.filter(x => x.deckTitle === filterVal);
-      document.getElementById('leaderboard-list').innerHTML = renderLeaderboardRows(filtered);
-    }
-
-    function initTheme() {
-      const saved = localStorage.getItem(STORAGE_THEME) || 'dark';
-      const isDark = saved === 'dark';
-      document.documentElement.classList.toggle('dark', isDark);
-      updateThemeIcon(isDark);
-    }
-
-    function toggleTheme() {
-      const isDark = !document.documentElement.classList.contains('dark');
-      document.documentElement.classList.toggle('dark', isDark);
-      localStorage.setItem(STORAGE_THEME, isDark ? 'dark' : 'light');
-      updateThemeIcon(isDark);
-    }
-
-    function updateThemeIcon(isDark) {
-      const icon = document.getElementById('theme-icon');
-      icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
-      icon.className = `w-4 h-4 ${isDark ? 'text-amber-400' : 'text-indigo-600'}`;
-      lucide.createIcons();
-    }
-
-    // ==================== AUDIO (Web Audio API) ====================
-    function getAudioCtx() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      return audioCtx;
-    }
-    function playTone(freq, type, duration, delay = 0, vol = 0.12) {
-      if (!soundEnabled) return;
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
-        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + delay);
-        osc.stop(ctx.currentTime + delay + duration);
-      } catch (e) {}
-    }
-    function sfxCorrect() { playTone(523.25,'triangle',0.15,0,0.14); playTone(659.25,'triangle',0.15,0.08,0.14); playTone(783.99,'triangle',0.25,0.16,0.16); }
-    function sfxWrong() { playTone(220,'sawtooth',0.18,0,0.09); playTone(165,'sawtooth',0.28,0.12,0.09); }
-    function sfxClick() { playTone(460,'sine',0.06,0,0.05); }
-    function sfxPower() { playTone(600,'sine',0.1,0,0.1); playTone(900,'sine',0.15,0.07,0.12); }
-    function sfxTick() { playTone(880,'sine',0.03,0,0.025); }
-    function sfxFinish() { [523.25,659.25,783.99,1046.5].forEach((f,i)=>playTone(f,'triangle',0.32,i*0.1,0.13)); }
-
-    function toggleSound() {
-      soundEnabled = !soundEnabled;
-      const icon = document.getElementById('sound-icon');
-      icon.setAttribute('data-lucide', soundEnabled ? 'volume-2' : 'volume-x');
-      icon.className = `w-4 h-4 ${soundEnabled ? 'text-emerald-600 dark:text-emerald-300' : 'text-slate-400'}`;
-      lucide.createIcons();
-      showToast(soundEnabled ? 'Đã bật âm thanh' : 'Đã tắt âm thanh', 'info');
-    }
-
-    // ==================== UI HELPERS ====================
-    function showView(id) {
-      ['view-upload','view-preview','view-game','view-results'].forEach(v => document.getElementById(v).classList.add('hidden'));
-      document.getElementById(id).classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      lucide.createIcons();
-    }
-    function goHome() { stopTimer(); showView('view-upload'); }
-    function backToPreview() { stopTimer(); renderEditorList(); showView('view-preview'); }
-
-    function openModal(id) {
-      const m = document.getElementById(id);
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-      lucide.createIcons();
-    }
-    function closeModal(id) {
-      const m = document.getElementById(id);
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-    function openGuideModal() { openModal('guide-modal'); }
-    function openLibraryModal() { renderLibrary(); openModal('library-modal'); }
-    function openHistoryModal() { renderHistory(); openModal('history-modal'); }
-
-    function switchInputTab(tab) {
-      const bf = document.getElementById('tab-file');
-      const bp = document.getElementById('tab-paste');
-      const pf = document.getElementById('panel-file');
-      const pp = document.getElementById('panel-paste');
-      const activeCls = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white shadow-lg';
-      const idleCls = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
-      if (tab === 'file') {
-        bf.className = activeCls; bp.className = idleCls;
-        pf.classList.remove('hidden'); pp.classList.add('hidden');
-      } else {
-        bp.className = activeCls; bf.className = idleCls;
-        pp.classList.remove('hidden'); pf.classList.add('hidden');
-      }
-    }
-
-    function showToast(msg, type = 'success') {
-      const c = document.getElementById('toast-container');
-      const styles = {
-        success: 'bg-emerald-600/95 border-emerald-400/50 text-white',
-        error: 'bg-rose-600/95 border-rose-400/50 text-white',
-        info: 'bg-indigo-600/95 border-indigo-400/50 text-white',
-        warning: 'bg-amber-600/95 border-amber-400/50 text-white',
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-semibold animate-pop ${styles[type] || styles.info}`;
-      el.textContent = msg;
-      c.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.3s';
-        setTimeout(() => el.remove(), 300);
-      }, 3000);
-    }
-
-    function escapeHtml(s) {
-      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-
-    // ==================== FILE HANDLING (.DOCX, .PDF, .TXT, .JSON) ====================
-    function setupDropzone() {
-      const dz = document.getElementById('dropzone');
-      const fi = document.getElementById('file-input');
-      ['dragenter','dragover'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add('dropzone-active'); }));
-      ['dragleave','drop'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.remove('dropzone-active'); }));
-      dz.addEventListener('drop', e => { if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]); });
-      fi.addEventListener('change', e => { if (e.target.files?.[0]) handleFile(e.target.files[0]); e.target.value = ''; });
-    }
-
-    async function handleFile(file) {
-      const name = file.name.toLowerCase();
-      const loader = document.getElementById('upload-loading');
-      const loaderText = document.getElementById('upload-loading-text');
-      loader.classList.remove('hidden');
-
-      try {
-        if (name.endsWith('.json')) {
-          loaderText.textContent = 'Đang nhập bộ đề JSON...';
-          const data = JSON.parse(await file.text());
-          const qs = Array.isArray(data) ? data : (data.questions || []);
-          if (!qs.length) throw new Error('File JSON không chứa câu hỏi hợp lệ.');
-          quizQuestions = normalizeImportedQuestions(qs);
-          document.getElementById('deck-title-input').value = data.title || file.name.replace(/\.json$/i, '');
-          currentDeckId = null;
-          saveCurrentDeck(false);
-          renderEditorList();
-          showView('view-preview');
-          showToast(`Đã nhập ${quizQuestions.length} câu hỏi từ JSON!`, 'success');
-          return;
-        }
-
-        let extractedText = '';
-        if (name.endsWith('.docx')) {
-          loaderText.textContent = 'Đang đọc file Word (.docx)...';
-          const buf = await file.arrayBuffer();
-          const res = await mammoth.convertToHtml({ arrayBuffer: buf });
-          extractedText = htmlToStructuredText(res.value || '');
-        } else if (name.endsWith('.pdf')) {
-          loaderText.textContent = 'Đang trích xuất văn bản từ PDF...';
-          extractedText = await extractPdfText(file);
-        } else if (name.endsWith('.txt')) {
-          extractedText = await file.text();
-        } else {
-          showToast('Chỉ hỗ trợ file .docx, .pdf, .txt hoặc .json!', 'error');
-          return;
-        }
-
-        const parsed = parseQuestions(extractedText);
-        if (!parsed.length) {
-          showToast('Không nhận diện được câu hỏi. Hãy xem nút Hướng dẫn định dạng!', 'warning');
-          return;
-        }
-
-        quizQuestions = parsed;
-        document.getElementById('deck-title-input').value = file.name.replace(/\.(docx|pdf|txt)$/i, '');
-        currentDeckId = null;
-        saveCurrentDeck(false);
-        renderEditorList();
-        showView('view-preview');
-        showToast(`Đã nhận diện thành công ${parsed.length} câu hỏi!`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Có lỗi khi đọc file: ' + (err.message || 'Vui lòng thử lại.'), 'error');
-      } finally {
-        loader.classList.add('hidden');
-      }
-    }
-
-    async function extractPdfText(file) {
-      const buf = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-      const allLines = [];
-      for (let p = 1; p <= pdf.numPages; p++) {
-        const page = await pdf.getPage(p);
-        const content = await page.getTextContent();
-        // Group text items by rounded Y coordinate to reconstruct lines accurately
-        const lineMap = new Map();
-        for (const item of content.items) {
-          if (!item.str) continue;
-          const y = Math.round(item.transform[5] / 4) * 4;
-          if (!lineMap.has(y)) lineMap.set(y, []);
-          lineMap.get(y).push({ x: item.transform[4], str: item.str });
-        }
-        const sortedYs = Array.from(lineMap.keys()).sort((a, b) => b - a);
-        for (const y of sortedYs) {
-          const line = lineMap.get(y)
-            .sort((a, b) => a.x - b.x)
-            .map(i => i.str)
-            .join(' ')
-            .replace(/\s+/g, ' ')
-            .trim();
-          if (line) allLines.push(line);
-        }
-      }
-      return allLines.join('\n');
-    }
-
-    // Preserves <sub>, <sup>, <b>, <strong>, <u> hints from Mammoth HTML
-    function htmlToStructuredText(html) {
-      const temp = document.createElement('div');
-      temp.innerHTML = html;
-
-      // Preserve chemical formulas (sub/sup)
-      temp.querySelectorAll('sub').forEach(el => {
-        el.replaceWith(el.textContent.trim());
-      });
-      temp.querySelectorAll('sup').forEach(el => {
-        const t = el.textContent.trim();
-        el.replaceWith(t ? `^${t}` : '');
-      });
-      temp.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
-
-      const blocks = temp.querySelectorAll('p, li, tr, h1, h2, h3, h4, div');
-      const lines = [];
-      blocks.forEach(el => {
-        if (el.querySelector('p, li, tr, h1, h2, h3, h4')) return;
-        let text = el.textContent.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-        if (!text) return;
-
-        // Detect bold/underline marking on A/B/C/D options
-        const optMatch = text.match(/^\*?\s*([A-Ea-e])[.\):]\s+/);
-        if (optMatch && !text.startsWith('*')) {
-          const marker = el.querySelector('strong, b, u');
-          if (marker) {
-            const mt = marker.textContent.trim();
-            if (new RegExp(`^${optMatch[1]}[.\\):]?$`, 'i').test(mt) || mt.length >= Math.min(text.length * 0.65, 25)) {
-              text = '*' + text;
-            }
-          }
-        }
-        lines.push(text);
-      });
-      return lines.join('\n');
-    }
-
-    function parsePastedText() {
-      const raw = document.getElementById('paste-textarea').value.trim();
-      if (!raw) return showToast('Vui lòng dán nội dung câu hỏi!', 'warning');
-      const parsed = parseQuestions(raw);
-      if (!parsed.length) return showToast('Không nhận diện được câu hỏi nào!', 'warning');
-      quizQuestions = parsed;
-      document.getElementById('deck-title-input').value = 'Đề dán văn bản';
-      currentDeckId = null;
-      saveCurrentDeck(false);
-      renderEditorList();
-      showView('view-preview');
-      showToast(`Đã tạo ${parsed.length} câu hỏi!`, 'success');
-    }
-
-    // ==================== ENHANCED 3-TYPE PARSER ====================
-    function parseQuestions(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const blocks = [];
-      let currentBlock = null;
-      const globalKey = {};
-
-      const qStartRegex = /^(?:Câu|Cau|Question|Bài|Bai)\s*(\d+)\s*[.:\)\/\-]\s*(.*)$/i;
-      const numStartRegex = /^(\d+)\s*[.:\)]\s+(.+)$/;
-      const globalKeyLineRegex = /(?:Đáp án|Dap an|Bảng đáp án|Answer key)/i;
-
-      for (const line of lines) {
-        // Skip section headers but keep parsing
-        if (/^(?:PHẦN|PART)\s+[IVX0-9]+/i.test(line)) continue;
-
-        // Global answer key line like "Đáp án: 1-A, 2-B, 3-C"
-        if (globalKeyLineRegex.test(line) && (line.match(/(\d+)\s*[\-\.:\s]\s*([A-Ea-e])/g) || []).length >= 2) {
-          const r = /(\d+)\s*[\-\.:\s]\s*([A-Ea-e])/g;
-          let m;
-          while ((m = r.exec(line)) !== null) globalKey[parseInt(m[1], 10)] = m[2].toUpperCase();
-          continue;
-        }
-
-        let m = line.match(qStartRegex) || (line.length > 6 ? line.match(numStartRegex) : null);
-        if (m) {
-          // Prevent short answer key lines like "1. A" from starting new question
-          if (/^[A-Ea-e]$/.test((m[2] || '').trim())) continue;
-          if (currentBlock) blocks.push(currentBlock);
-          currentBlock = { number: parseInt(m[1], 10), header: (m[2] || '').trim(), lines: [] };
-        } else if (currentBlock) {
-          currentBlock.lines.push(line);
-        }
-      }
-      if (currentBlock) blocks.push(currentBlock);
-
-      const results = [];
-      const optRegex = /^(\*|✓|✔)?\s*([A-Ea-e])\s*[.\)\-:]\s*(.+)$/;
-      const tfRegex = /^(\*|✓|✔)?\s*([a-d])\s*\)\s*(.+)$/;
-      const ansLineRegex = /^(?:Đáp án|Dap an|Đ\/A|Trả lời|Answer|Ans|Key)\s*[:\-]?\s*(.+)$/i;
-
-      for (let bi = 0; bi < blocks.length; bi++) {
-        const b = blocks[bi];
-        const qTextParts = b.header ? [b.header] : [];
-        const mcqOpts = [];
-        let mcqCorrect = 0;
-        const tfItems = [];
-        let shortAns = '';
-        let inlineAns = '';
-
-        for (const line of b.lines) {
-          const ansM = line.match(ansLineRegex);
-          if (ansM) {
-            inlineAns = ansM[1].trim();
-            continue;
-          }
-
-          // Check True/False sub-items a) b) c) d)
-          const tfM = line.match(tfRegex);
-          if (tfM) {
-            let txt = tfM[3].trim();
-            let isTrue = Boolean(tfM[1]);
-            const endTag = txt.match(/\((Đ|S|Đúng|Sai|T|F|True|False)\)\s*$/i);
-            if (endTag) {
-              isTrue = /^(Đ|Đúng|T|True)$/i.test(endTag[1]);
-              txt = txt.slice(0, -endTag[0].length).trim();
-            }
-            if (txt.endsWith('*')) { isTrue = true; txt = txt.slice(0, -1).trim(); }
-            tfItems.push({ label: tfM[2].toLowerCase(), text: txt, answer: isTrue });
-            continue;
-          }
-
-          // Check MCQ options A. B. C. D.
-          const optM = line.match(optRegex);
-          if (optM && !tfItems.length) {
-            let isStar = Boolean(optM[1]);
-            let txt = optM[3].trim();
-            if (txt.endsWith('*')) { isStar = true; txt = txt.slice(0, -1).trim(); }
-            if (txt.startsWith('*')) { isStar = true; txt = txt.slice(1).trim(); }
-            const idx = mcqOpts.length;
-            mcqOpts.push(txt);
-            if (isStar) mcqCorrect = idx;
-            continue;
-          }
-
-          if (mcqOpts.length === 0 && tfItems.length === 0) {
-            qTextParts.push(line);
-          }
-        }
-
-        const qText = qTextParts.join(' ').trim();
-        if (!qText) continue;
-
-        // Classify question type
-        if (tfItems.length >= 2) {
-          // Apply inline TF answer if present (e.g. "Đ, S, Đ, Đ")
-          if (inlineAns) {
-            const tokens = inlineAns.match(/\b(Đ|S|Đúng|Sai|T|F|True|False)\b/gi) || [];
-            tokens.forEach((tok, idx) => {
-              if (tfItems[idx]) tfItems[idx].answer = /^(Đ|Đúng|T|True)$/i.test(tok);
-            });
-          }
-          results.push({ type: 'tf', text: qText, items: tfItems });
-        } else if (mcqOpts.length >= 2) {
-          if (inlineAns) {
-            const letterM = inlineAns.match(/([A-Ea-e])/);
-            if (letterM) {
-              const idx = LABELS.indexOf(letterM[1].toUpperCase());
-              if (idx >= 0 && idx < mcqOpts.length) mcqCorrect = idx;
-            }
-          } else if (globalKey[b.number]) {
-            const idx = LABELS.indexOf(globalKey[b.number]);
-            if (idx >= 0 && idx < mcqOpts.length) mcqCorrect = idx;
-          }
-          results.push({ type: 'mcq', text: qText, options: mcqOpts, correctIndex: mcqCorrect });
-        } else if (inlineAns) {
-          shortAns = inlineAns;
-          results.push({ type: 'short', text: qText, answer: shortAns });
-        }
-      }
-      return results;
-    }
-
-    function normalizeImportedQuestions(arr) {
-      return arr.map(q => {
-        if (q.type === 'tf' && Array.isArray(q.items)) return q;
-        if (q.type === 'short') return { type: 'short', text: q.text || '', answer: String(q.answer ?? '') };
-        return {
-          type: 'mcq',
-          text: q.text || '',
-          options: Array.isArray(q.options) ? q.options : ['A', 'B', 'C', 'D'],
-          correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0
-        };
-      });
+    // ==================== LEADERBOARD (LOCALSTORAGE + OPTIONAL MONGODB API) ====================
     }
 
     // ==================== SAMPLE CHEMISTRY 11 QUIZ ====================
@@ -1635,44 +1809,59 @@ d) Có thể dùng NaOH để hấp thụ SO2. (Đ)
             Kiểm tra
           </button>
         </div>`;
-        setTimeout(() => document.getElementById('short-input')?.focus(), 80);
-      }
+    function recordLeaderboardScore(entry) {
+      const list = getLeaderboard();
+      list.push(entry);
+      const sorted = sortLeaderboardEntries(list).slice(0, 100);
+      localStorage.setItem(STORAGE_LEADERBOARD, JSON.stringify(sorted));
 
-      updatePowerUpButtons();
-      lucide.createIcons();
-      questionStartTime = Date.now();
-
-      const timerContainer = document.getElementById('timer-container');
-      if (timerLimit > 0) {
-        timerContainer.classList.remove('hidden');
-        timeRemaining = timerLimit;
-        updateTimerUI();
-        let lastSec = Math.ceil(timeRemaining);
-        timerInterval = setInterval(() => {
-          if (isFrozen) return;
-          timeRemaining = Math.max(0, timeRemaining - 0.1);
-          updateTimerUI();
-          const curSec = Math.ceil(timeRemaining);
-          if (curSec < lastSec && curSec <= 5 && curSec > 0) sfxTick();
-          lastSec = curSec;
-          if (timeRemaining <= 0) {
-            stopTimer();
-            handleTimeout();
-          }
-        }, 100);
-      } else {
-        timerContainer.classList.add('hidden');
+      const apiBase = getMongoApiUrl();
+      if (apiBase) {
+        fetch(`${apiBase}/scores`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        }).catch(err => console.warn('Không gửi được điểm tới MongoDB API:', err));
       }
     }
 
-    function updateTimerUI() {
-      document.getElementById('timer-bar').style.width = `${(timeRemaining / timerLimit) * 100}%`;
-      document.getElementById('timer-text').textContent = `${Math.ceil(timeRemaining)}s`;
+    async function fetchRemoteScores(deckTitle = '') {
+      const apiBase = getMongoApiUrl();
+      if (!apiBase) return null;
+      try {
+        const q = deckTitle && deckTitle !== 'ALL' ? `?deckTitle=${encodeURIComponent(deckTitle)}` : '';
+        const res = await fetch(`${apiBase}/scores${q}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return Array.isArray(data) ? data : (data.scores || null);
+      } catch {
+        return null;
+      }
+    }
+    async function openLeaderboardModal() {
+      const all = getLeaderboard();
+      const currentTitle = document.getElementById('deck-title-input')?.value.trim() || '';
+      const deckNames = Array.from(new Set(['ALL', ...all.map(x => x.deckTitle), ...(currentTitle ? [currentTitle] : [])]));
+      const select = document.getElementById('leaderboard-deck-filter');
+      select.innerHTML = deckNames.map(d =>
+        `<option value="${escapeHtml(d)}" ${d === currentTitle ? 'selected' : ''}>${d === 'ALL' ? 'Tất cả bộ đề' : escapeHtml(d)}</option>`
+      ).join('');
+      await renderLeaderboardModal();
+      openModal('leaderboard-modal');
     }
 
-    function stopTimer() {
-      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-      if (freezeTimeout) { clearTimeout(freezeTimeout); freezeTimeout = null; }
+    async function renderLeaderboardModal() {
+      const filterVal = document.getElementById('leaderboard-deck-filter').value;
+      const localAll = getLeaderboard();
+      const remoteAll = await fetchRemoteScores(filterVal);
+      const merged = remoteAll ? [...localAll, ...remoteAll] : localAll;
+      const filtered = filterVal === 'ALL' ? merged : merged.filter(x => x.deckTitle === filterVal);
+      document.getElementById('leaderboard-list').innerHTML = renderLeaderboardRows(filtered);
+    }
+    function goHome() {
+      stopTimer();
+      renderActiveExamsList();
+      showView('view-upload');
     }
 
     function handleTimeout() {
@@ -1873,6 +2062,8 @@ d) Có thể dùng NaOH để hấp thụ SO2. (Đ)
       const attemptId = 'lb_' + Date.now();
       recordLeaderboardScore({
         id: attemptId,
+        examId: activeExamContext?.id || null,
+        role: currentRole,
         deckTitle,
         playerName: playerInfo.name || 'Người chơi',
         className: playerInfo.className || '',
