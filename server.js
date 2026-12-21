@@ -9,6 +9,11 @@ const MONGODB_URI = process.env.MONGODB_URI;
 
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
+const path = require('path');
+app.use(express.static(__dirname));
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
 
 if (!MONGODB_URI) {
   console.error('Thiếu biến môi trường MONGODB_URI');
