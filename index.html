@@ -25,7 +25,7 @@
       background: var(--bg-grad); color: var(--text); min-height: 100vh; line-height: 1.5;
     }
     button, input, select, textarea { font-family: inherit; color: inherit; }
-    .container { max-width: 1080px; margin: 0 auto; padding: 20px 16px 60px; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px 16px 60px; }
 
     header {
       display: flex; align-items: center; justify-content: space-between;
@@ -70,9 +70,9 @@
       background: linear-gradient(90deg, #c084fc, #f472b6);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .hero p { color: var(--muted); max-width: 660px; margin: 0 auto; font-size: 15px; }
+    .hero p { color: var(--muted); max-width: 680px; margin: 0 auto; font-size: 15px; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
 
     .role-card {
@@ -113,17 +113,32 @@
     }
     .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
-    .quiz-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .quiz-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
     .progress-bar { height: 8px; background: #120e24; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
     .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #ec4899); width: 0%; transition: width 0.25s; }
-    .question-text { font-size: 20px; font-weight: 700; margin-bottom: 18px; }
+    .q-type-tag {
+      display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 9px;
+      border-radius: 999px; background: rgba(139,92,246,0.18); border: 1px solid rgba(139,92,246,0.4);
+      color: #d8b4fe; margin-bottom: 8px;
+    }
+    .question-text { font-size: 19px; font-weight: 700; margin-bottom: 16px; white-space: pre-line; }
     .options { display: grid; gap: 10px; }
     .option-btn {
-      text-align: left; padding: 14px 16px; border-radius: 12px;
+      text-align: left; padding: 13px 16px; border-radius: 12px;
       background: var(--card-2); border: 1px solid var(--border); font-size: 15px; cursor: pointer;
     }
-    .option-btn:hover { border-color: var(--primary); background: #2a224a; }
+    .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #2a224a; }
     .option-btn.selected { border-color: var(--primary); background: rgba(139, 92, 246, 0.25); }
+    .option-btn.correct { border-color: var(--green); background: rgba(16, 185, 129, 0.22); color: #a7f3d0; }
+    .option-btn.wrong { border-color: var(--red); background: rgba(239, 68, 68, 0.22); color: #fecaca; }
+
+    .feedback-box {
+      margin-top: 16px; padding: 14px 16px; border-radius: 12px;
+      border: 1px solid var(--border); background: #151029; font-size: 14px;
+    }
+    .feedback-box.ok { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.12); }
+    .feedback-box.bad { border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.12); }
+    .feedback-box.timeout { border-color: rgba(245,158,11,0.55); background: rgba(245,158,11,0.12); }
 
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
@@ -136,7 +151,7 @@
     .modal-backdrop.open { display: grid; }
     .modal {
       background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-      padding: 24px; width: 100%; max-width: 460px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      padding: 24px; width: 100%; max-width: 480px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
     }
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #241c42;
@@ -147,6 +162,7 @@
     .hidden { display: none !important; }
     .api-pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #120e24; border: 1px solid var(--border); color: var(--muted); }
     .api-pill.ok { color: #6ee7b7; border-color: rgba(16,185,129,0.4); }
+    .api-pill.warn { color: #fcd34d; border-color: rgba(245,158,11,0.5); }
   </style>
 </head>
 <body>
@@ -156,13 +172,13 @@
         <div class="brand-icon">✨</div>
         <div>
           <div class="brand-title">WordQuiz <span class="badge-pro">PRO</span></div>
-          <div class="brand-sub">Tài khoản MongoDB Atlas • Đề thi theo khung giờ • Bảng xếp hạng chung</div>
+          <div class="brand-sub">Trắc nghiệm • Trả lời ngắn • Tự luận • Đếm ngược 15s/câu • MongoDB Atlas</div>
         </div>
       </div>
       <div class="nav">
         <span id="userBadge" class="api-pill hidden"></span>
         <span id="apiStatus" class="api-pill">API: ...</span>
-        <button class="btn" onclick="showView('exams')">📚 Đề thi đang diễn ra</button>
+        <button class="btn" onclick="showView('exams')">📚 Đề thi</button>
         <button class="btn btn-amber" onclick="openLeaderboard()">🏆 Bảng xếp hạng</button>
         <button id="btnTeacherPanel" class="btn btn-green hidden" onclick="showView('teacher')">🛠️ Quản lý Thầy cô</button>
         <button id="btnAuth" class="btn btn-primary" onclick="openAuthModal('login')">🔐 Đăng nhập / Tạo TK</button>
@@ -173,9 +189,9 @@
     <!-- HOME -->
     <section id="view-home">
       <div class="hero">
-        <div class="hero-pill">⚡ Đăng ký & đăng nhập lưu trực tiếp trên MongoDB Atlas</div>
-        <h1>Ôn tập trắc nghiệm,<br /><span>thi theo khung giờ trực tuyến!</span></h1>
-        <p>Bạn có thể tạo tài khoản Học sinh / Thầy cô riêng để lưu điểm và quản lý đề thi, hoặc tiếp tục nhanh với tư cách Khách.</p>
+        <div class="hero-pill">⚡ Hỗ trợ Trắc nghiệm A-D, Trả lời ngắn, Tự luận & Đếm ngược 15 giây mỗi câu</div>
+        <h1>Ôn tập trắc nghiệm,<br /><span>phản xạ 15s & đủ dạng đề!</span></h1>
+        <p>Tích hợp đầy đủ câu hỏi trắc nghiệm nhiều lựa chọn, trắc nghiệm trả lời ngắn và tự luận từ đề cương Hóa học 11 — hỗ trợ chế độ đếm ngược 15 giây hiện đáp án ngay khi hết giờ.</p>
       </div>
 
       <div class="grid-3" style="margin-top: 12px;">
@@ -194,7 +210,7 @@
         <div class="role-card" onclick="enterGuest()">
           <div class="role-emoji">🎓</div>
           <h3>Tiếp tục với tư cách Khách</h3>
-          <p>Không cần tài khoản — vào xem danh sách đề thi đang mở và làm bài ngay.</p>
+          <p>Không cần tài khoản — vào xem danh sách đề thi và làm bài ngay.</p>
           <button class="btn" style="width:100%; justify-content:center;">Vào làm bài →</button>
         </div>
       </div>
@@ -206,7 +222,7 @@
         <div class="row" style="justify-content: space-between; margin-bottom: 14px;">
           <div>
             <h2 style="font-size: 22px;">📚 Danh sách đề thi</h2>
-            <p style="font-size: 13px; color: var(--muted);">Tự động phân loại Đang diễn ra / Sắp mở / Đã kết thúc.</p>
+            <p style="font-size: 13px; color: var(--muted);">Chọn đề thi và chế độ làm bài (Bình thường hoặc Đếm ngược 15s/câu hiện đáp án khi hết giờ).</p>
           </div>
           <div class="row">
             <select id="examFilter" style="width:auto;" onchange="renderExams()">
@@ -228,18 +244,18 @@
         <div class="row" style="justify-content: space-between; margin-bottom: 16px;">
           <div>
             <h2 style="font-size: 22px;">🛠️ Quản lý đề thi (Thầy cô)</h2>
-            <p style="font-size: 13px; color: var(--muted);">Tải file Word (.docx) / PDF (.pdf) / TXT / JSON hoặc dán câu hỏi và lưu trực tiếp lên MongoDB Atlas.</p>
+            <p style="font-size: 13px; color: var(--muted);">Tải file Word (.docx) / PDF (.pdf) / TXT / JSON hoặc dán câu hỏi (hỗ trợ cả Trắc nghiệm A-D, Trả lời ngắn và Tự luận).</p>
           </div>
         </div>
         <div class="grid-2">
           <div>
             <div class="field">
-              <label>Mã đề (viết liền, ví dụ: hoa11-chuong1)</label>
-              <input id="tExamId" type="text" placeholder="vd: hoa11-giuaky1" />
+              <label>Mã đề (viết liền, ví dụ: hoa11-ck-full)</label>
+              <input id="tExamId" type="text" placeholder="vd: hoa11-ck-full" />
             </div>
             <div class="field">
               <label>Tên đề thi</label>
-              <input id="tExamTitle" type="text" placeholder="vd: Kiểm tra Hóa 11 — Cân bằng hóa học" />
+              <input id="tExamTitle" type="text" placeholder="vd: Ôn tập Cuối kì I Hóa 11 — Đầy đủ" />
             </div>
             <div class="grid-2">
               <div class="field">
@@ -247,8 +263,8 @@
                 <input id="tExamSubject" type="text" value="Hóa học 11" />
               </div>
               <div class="field">
-                <label>Thời lượng (phút)</label>
-                <input id="tExamDuration" type="number" min="1" value="15" />
+                <label>Thời lượng tổng (phút)</label>
+                <input id="tExamDuration" type="number" min="1" value="30" />
               </div>
             </div>
             <div class="grid-2">
@@ -267,18 +283,24 @@
               <label>Tải file đề thi nhanh (.docx, .pdf, .txt, .json)</label>
               <div class="row">
                 <input id="tFileInput" type="file" accept=".docx,.pdf,.txt,.json" style="flex:1; background:#120e24; border:1px solid var(--border); border-radius:10px; padding:8px; font-size:13px;" onchange="handleQuestionFile(event)" />
-                <button class="btn btn-sm" type="button" onclick="fillSampleQuestions()">📝 Chèn câu hỏi mẫu</button>
+                <button class="btn btn-sm" type="button" onclick="fillSampleQuestions()">📝 Chèn mẫu đủ 3 dạng</button>
               </div>
               <div id="tFileStatus" style="font-size:12px; color:var(--muted); margin-top:4px;">Hỗ trợ đọc trực tiếp Word (.docx), PDF (.pdf), TXT và JSON ngay trên trình duyệt.</div>
             </div>
             <div class="field">
-              <label>Câu hỏi (dạng văn bản nhanh hoặc JSON)</label>
+              <label>Câu hỏi (Trắc nghiệm A-D, Trả lời ngắn [TLN], Tự luận [TL] hoặc JSON)</label>
               <textarea id="tQuestions" rows="10" placeholder='Câu 1: Công thức của nước là gì?
 A. H2O
 B. CO2
 C. NaCl
 D. O2
-Đáp án: A'></textarea>
+Đáp án: A
+
+Câu 2 [TLN]: Số mol của 2,24 lít khí O2 (đktc) là bao nhiêu?
+Đáp án: 0,1
+
+Câu 3 [TL]: Nêu hiện tượng khi cho Cu vào H2SO4 đặc, nóng.
+Đáp án: Cu tan dần, dung dịch hóa xanh, thoát khí SO2 mùi hắc.'></textarea>
             </div>
             <div class="row">
               <button class="btn btn-primary" onclick="saveExam()">💾 Lưu & Đăng đề lên MongoDB</button>
@@ -302,7 +324,8 @@ D. O2
             <span id="quizMeta" style="font-size: 12.5px; color: var(--muted);"></span>
           </div>
           <div class="row">
-            <span id="quizTimer" class="api-pill ok" style="font-weight:700; font-size:14px;">⏱ 00:00</span>
+            <span id="quizTimer" class="api-pill ok" style="font-weight:700; font-size:14px;">⏱ 15s</span>
+            <button id="btnRevealNow" class="btn btn-sm btn-amber" onclick="revealCurrentQuestion(false)">👁️ Xem đáp án</button>
             <button class="btn btn-sm btn-red" onclick="exitQuiz()">Thoát</button>
           </div>
         </div>
@@ -366,7 +389,6 @@ D. O2
         <button id="tabRegister" class="tab-btn" onclick="switchAuthTab('register')">Tạo tài khoản</button>
       </div>
 
-      <!-- Form Login -->
       <div id="formLogin">
         <div class="field">
           <label>Tên đăng nhập</label>
@@ -382,7 +404,6 @@ D. O2
         </div>
       </div>
 
-      <!-- Form Register -->
       <div id="formRegister" class="hidden">
         <div class="field">
           <label>Tên đăng nhập (chữ không dấu, số, tối thiểu 3 ký tự)</label>
@@ -421,22 +442,39 @@ D. O2
     </div>
   </div>
 
-  <!-- MODAL: GUEST START -->
-  <div id="modalGuest" class="modal-backdrop">
+  <!-- MODAL: START QUIZ OPTIONS -->
+  <div id="modalStartQuiz" class="modal-backdrop">
     <div class="modal">
-      <h3 style="margin-bottom: 8px;">🎓 Thông tin thí sinh (Khách)</h3>
+      <h3 style="margin-bottom: 8px;">⚙️ Tùy chọn bắt đầu làm bài</h3>
       <p id="startExamDesc" style="font-size: 13px; color: var(--muted); margin-bottom: 14px;"></p>
-      <div class="field">
-        <label>Họ và tên</label>
-        <input id="guestName" type="text" placeholder="vd: Nguyễn Văn A" />
+
+      <div id="guestFieldsWrap">
+        <div class="field">
+          <label>Họ và tên</label>
+          <input id="guestName" type="text" placeholder="vd: Nguyễn Văn A" />
+        </div>
+        <div class="field">
+          <label>Lớp (tùy chọn)</label>
+          <input id="guestClass" type="text" placeholder="vd: 11A1" />
+        </div>
       </div>
+
       <div class="field">
-        <label>Lớp (tùy chọn)</label>
-        <input id="guestClass" type="text" placeholder="vd: 11A1" />
+        <label>Chế độ thời gian & đáp án</label>
+        <select id="quizModeSelect" onchange="togglePerQSecField()">
+          <option value="15s_auto">⏱️ Đếm ngược từng câu (mặc định 15s) — hết giờ tự hiện Đúng/Sai & đáp án</option>
+          <option value="overall">⏳ Tính tổng thời gian đề thi (nộp bài cuối mới chấm)</option>
+        </select>
       </div>
+
+      <div id="perQSecWrap" class="field">
+        <label>Số giây mỗi câu (mặc định 15 giây)</label>
+        <input id="perQSecInput" type="number" min="5" max="300" value="15" />
+      </div>
+
       <div class="row" style="justify-content: flex-end; margin-top: 14px;">
-        <button class="btn" onclick="closeModal('modalGuest')">Hủy</button>
-        <button class="btn btn-primary" onclick="confirmGuestStart()">Bắt đầu làm bài →</button>
+        <button class="btn" onclick="closeModal('modalStartQuiz')">Hủy</button>
+        <button class="btn btn-primary" onclick="confirmStartQuiz()">Bắt đầu làm bài →</button>
       </div>
     </div>
   </div>
@@ -518,9 +556,12 @@ D. O2
     let guestInfo = { name: '', className: 'Khách' };
     let currentIdx = 0;
     let answers = {};
+    let revealedMap = {};
     let timerInterval = null;
     let startTimestamp = 0;
     let timeLeftSec = 0;
+    let quizMode = '15s_auto';
+    let perQuestionSeconds = 15;
 
     function toast(msg) {
       const el = document.getElementById('toast');
@@ -563,6 +604,7 @@ D. O2
       ['home', 'exams', 'teacher', 'quiz', 'result', 'leaderboard'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
       });
+      if (view !== 'quiz') clearInterval(timerInterval);
       if (view === 'exams') fetchExams();
       if (view === 'teacher') {
         if (!currentUser || currentUser.role !== 'teacher') {
@@ -693,28 +735,64 @@ D. O2
     }
     function formatDateTime(dt) { return dt ? new Date(dt).toLocaleString('vi-VN') : 'Không giới hạn'; }
 
+    function getDefaultSampleExam() {
+      return {
+        id: 'hoa11-ck-tonghop',
+        title: 'Ôn tập CK Hóa 11 — Trắc nghiệm, Trả lời ngắn & Tự luận',
+        subject: 'Hóa học 11', durationMinutes: 30, startTime: null, endTime: null,
+        questions: [
+          {
+            type: 'mcq',
+            q: 'The nitrogen molecule (N2) is chemically inert at room temperature because it has a strong',
+            options: ['ionic bond.', 'single bond.', 'double bond.', 'triple bond (N≡N).'],
+            answer: 3,
+            explain: 'Phân tử N2 có liên kết ba bền vững (năng lượng liên kết lớn) nên trơ về mặt hóa học ở điều kiện thường.'
+          },
+          {
+            type: 'mcq',
+            q: 'Eutrophication in ponds and lakes is mainly caused by excessive levels of which ions?',
+            options: ['Na+ and K+.', 'Ca2+ and Mg2+.', 'NO3- and PO4 3-.', 'Cl- and SO4 2-.'],
+            answer: 2,
+            explain: 'Dư thừa ion nitrate (NO3-) và phosphate (PO4 3-) gây hiện tượng phú dưỡng (eutrophication).'
+          },
+          {
+            type: 'short',
+            q: 'In how many reactions does elemental sulfur act as a reducing agent among: (1) S + O2 -> SO2; (2) Hg + S -> HgS; (3) H2 + S -> H2S; (4) S + 6HNO3(đặc) -> H2SO4 + 6NO2 + 2H2O?',
+            answerText: '2',
+            explain: 'S đóng vai trò chất khử (số oxi hóa tăng từ 0 lên +4 hoặc +6) ở phản ứng (1) và (4).'
+          },
+          {
+            type: 'short',
+            q: 'How many open-chain constitutional isomers correspond to the molecular formula C3H8O?',
+            answerText: '3',
+            explain: 'Gồm 2 alcohol: CH3-CH2-CH2OH, CH3-CH(OH)-CH3 và 1 ether: CH3-O-CH2-CH3.'
+          },
+          {
+            type: 'essay',
+            q: 'Vì sao trong nông nghiệp không bón vôi sống (CaO) cùng lúc với phân đạm ammonium (NH4Cl, (NH4)2SO4)?',
+            answerText: 'CaO tác dụng với nước tạo Ca(OH)2 làm môi trường kiềm, phản ứng với NH4+ sinh khí NH3 bay hơi làm mất đạm.',
+            explain: 'CaO + H2O -> Ca(OH)2; sau đó 2NH4Cl + Ca(OH)2 -> CaCl2 + 2NH3↑ + 2H2O làm thất thoát đạm.'
+          }
+        ]
+      };
+    }
+
     async function fetchExams() {
       try {
         const res = await fetch(API_BASE + '/api/exams');
         const data = await res.json();
         exams = Array.isArray(data.exams) ? data.exams : [];
         if (!exams.length) {
-          exams = [{
-            id: 'hoa11-mau',
-            title: 'Đề mẫu: Hóa học 11 — Đại cương & Cân bằng',
-            subject: 'Hóa học 11', durationMinutes: 10, startTime: null, endTime: null,
-            questions: [
-              { q: 'Công thức hóa học của nước là?', options: ['H2O', 'CO2', 'NaCl', 'O2'], answer: 0 },
-              { q: 'pH của dung dịch trung tính ở 25°C là?', options: ['1', '5', '7', '14'], answer: 2 },
-              { q: 'Chất nào sau đây là axit mạnh?', options: ['HCl', 'CH3COOH', 'NaOH', 'NH3'], answer: 0 }
-            ]
-          }];
+          exams = [getDefaultSampleExam()];
         }
         renderExams();
         renderTeacherExamList();
         populateLeaderboardFilter();
       } catch {
-        toast('Không tải được danh sách đề thi');
+        exams = [getDefaultSampleExam()];
+        renderExams();
+        renderTeacherExamList();
+        populateLeaderboardFilter();
       }
     }
 
@@ -800,32 +878,57 @@ C. Al
 D. Fe
 Đáp án: A
 
-Câu 2: Số mol của 2,24 lít khí O2 (đktc) là?
-A. 0,1 mol
-B. 0,2 mol
-C. 0,5 mol
-D. 1,0 mol
-Đáp án: A`;
+Câu 2 [TLN]: Số mol của 2,24 lít khí O2 (đktc) là bao nhiêu?
+Đáp án: 0,1
+
+Câu 3 [TL]: Nêu cách pha loãng dung dịch H2SO4 đặc an toàn.
+Đáp án: Rót từ từ acid H2SO4 đặc vào nước và khuấy đều, không làm ngược lại.`;
     }
 
     function parseQuestions(raw) {
       const text = raw.trim();
       if (!text) return [];
       if (text.startsWith('[')) return JSON.parse(text);
-      const blocks = text.split(/(?=Câu\s+\d+\s*[:.])/i).map(b => b.trim()).filter(Boolean);
+      const blocks = text.split(/(?=Câu\s+\d+\s*(?:\[[^\]]*\])?\s*[:.])/i).map(b => b.trim()).filter(Boolean);
       const out = [];
       for (const block of blocks) {
         const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-        const qLine = lines[0].replace(/^Câu\s+\d+\s*[:.]\s*/i, '');
+        const headerMatch = lines[0].match(/^Câu\s+\d+\s*(?:\[([^\]]*)\])?\s*[:.]\s*(.+)$/i);
+        const tag = (headerMatch && headerMatch[1] ? headerMatch[1] : '').toUpperCase();
+        const qLine = headerMatch ? headerMatch[2] : lines[0];
+
         const options = [];
-        let answer = 0;
+        let ansLetter = 'A';
+        let ansText = '';
+        let explainText = '';
+
         for (const l of lines.slice(1)) {
           const optMatch = l.match(/^([A-D])\s*[\.)]\s*(.+)$/i);
-          if (optMatch) options.push(optMatch[2]);
-          const ansMatch = l.match(/^Đáp\s*án\s*[:.]\s*([A-D])/i);
-          if (ansMatch) answer = 'ABCD'.indexOf(ansMatch[1].toUpperCase());
+          if (optMatch) {
+            options.push(optMatch[2]);
+            continue;
+          }
+          const expMatch = l.match(/^(?:Giải\s*thích|Gợi\s*ý)\s*[:.]\s*(.+)$/i);
+          if (expMatch) {
+            explainText = expMatch[1].trim();
+            continue;
+          }
+          const ansMatch = l.match(/^Đáp\s*án\s*[:.]\s*(.+)$/i);
+          if (ansMatch) {
+            const val = ansMatch[1].trim();
+            if (/^[A-D]$/i.test(val)) ansLetter = val.toUpperCase();
+            ansText = val;
+          }
         }
-        if (qLine && options.length >= 2) out.push({ q: qLine, options, answer: Math.max(0, answer) });
+
+        if (tag === 'TL' || tag === 'TỰ LUẬN' || tag === 'ESSAY') {
+          out.push({ type: 'essay', q: qLine, answerText: ansText || 'Xem hướng dẫn giải.', explain: explainText });
+        } else if (tag === 'TLN' || tag === 'TRẢ LỜI NGẮN' || tag === 'SHORT' || options.length < 2) {
+          out.push({ type: 'short', q: qLine, answerText: ansText || '', explain: explainText });
+        } else {
+          const idx = 'ABCD'.indexOf(ansLetter);
+          out.push({ type: 'mcq', q: qLine, options, answer: idx >= 0 ? idx : 0, explain: explainText });
+        }
       }
       return out;
     }
@@ -860,85 +963,246 @@ D. 1,0 mol
       }
     }
 
+    function togglePerQSecField() {
+      const mode = document.getElementById('quizModeSelect').value;
+      document.getElementById('perQSecWrap').classList.toggle('hidden', mode !== '15s_auto');
+    }
+
     function prepareStartExam(id) {
       const ex = exams.find(x => x.id === id);
       if (!ex) return;
       pendingExam = ex;
-      if (currentUser) {
-        startQuizNow(ex, currentUser.fullName, currentUser.className || (currentUser.role === 'teacher' ? 'Giáo viên' : 'Học sinh'));
-      } else {
-        document.getElementById('startExamDesc').textContent = `Đề: ${ex.title} (${(ex.questions||[]).length} câu • ${ex.durationMinutes || 15} phút)`;
-        openModal('modalGuest');
-      }
+      document.getElementById('guestFieldsWrap').classList.toggle('hidden', !!currentUser);
+      document.getElementById('startExamDesc').textContent =
+        `Đề: ${ex.title} (${(ex.questions||[]).length} câu • ${ex.durationMinutes || 15} phút)`;
+      togglePerQSecField();
+      openModal('modalStartQuiz');
     }
 
-    function confirmGuestStart() {
-      const name = document.getElementById('guestName').value.trim();
-      if (!name) { toast('Vui lòng nhập họ tên!'); return; }
-      guestInfo = { name, className: document.getElementById('guestClass').value.trim() || 'Khách' };
-      closeModal('modalGuest');
-      startQuizNow(pendingExam, guestInfo.name, guestInfo.className);
+    function confirmStartQuiz() {
+      let name = '';
+      let cls = 'Khách';
+      if (currentUser) {
+        name = currentUser.fullName;
+        cls = currentUser.className || (currentUser.role === 'teacher' ? 'Giáo viên' : 'Học sinh');
+      } else {
+        name = document.getElementById('guestName').value.trim();
+        if (!name) { toast('Vui lòng nhập họ tên!'); return; }
+        cls = document.getElementById('guestClass').value.trim() || 'Khách';
+      }
+      quizMode = document.getElementById('quizModeSelect').value;
+      perQuestionSeconds = Math.max(5, Math.min(300, Number(document.getElementById('perQSecInput').value || 15)));
+      closeModal('modalStartQuiz');
+      startQuizNow(pendingExam, name, cls);
     }
 
     function startQuizNow(ex, name, cls) {
       activeExam = ex;
       guestInfo = { name, className: cls };
-      currentIdx = 0; answers = {};
+      currentIdx = 0;
+      answers = {};
+      revealedMap = {};
       startTimestamp = Date.now();
-      timeLeftSec = (ex.durationMinutes || 15) * 60;
       document.getElementById('quizTitle').textContent = ex.title;
-      document.getElementById('quizMeta').textContent = `Thí sinh: ${name} (${cls})`;
+      document.getElementById('quizMeta').textContent =
+        `Thí sinh: ${name} (${cls}) • Chế độ: ${quizMode === '15s_auto' ? `Đếm ngược ${perQuestionSeconds}s/câu` : 'Tổng thời gian'}`;
       showView('quiz');
+      setupTimerForCurrentMode(true);
       renderQuestion();
-      startTimer();
     }
 
-    function startTimer() {
+    function setupTimerForCurrentMode(resetPerQ) {
       clearInterval(timerInterval);
-      const tick = () => {
-        const m = Math.floor(timeLeftSec / 60), s = timeLeftSec % 60;
-        document.getElementById('quizTimer').textContent = `⏱ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-        if (timeLeftSec <= 0) { clearInterval(timerInterval); submitQuiz(); }
-        timeLeftSec--;
-      };
-      tick();
-      timerInterval = setInterval(tick, 1000);
+      const pill = document.getElementById('quizTimer');
+      if (quizMode === '15s_auto') {
+        if (resetPerQ) timeLeftSec = perQuestionSeconds;
+        const tick = () => {
+          pill.className = 'api-pill ' + (timeLeftSec <= 4 ? 'warn' : 'ok');
+          pill.textContent = `⏱ ${timeLeftSec}s`;
+          if (timeLeftSec <= 0) {
+            clearInterval(timerInterval);
+            revealCurrentQuestion(true);
+            return;
+          }
+          timeLeftSec--;
+        };
+        tick();
+        timerInterval = setInterval(tick, 1000);
+      } else {
+        if (resetPerQ) timeLeftSec = (activeExam.durationMinutes || 15) * 60;
+        const tick = () => {
+          const m = Math.floor(timeLeftSec / 60), s = timeLeftSec % 60;
+          pill.className = 'api-pill ok';
+          pill.textContent = `⏱ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+          if (timeLeftSec <= 0) {
+            clearInterval(timerInterval);
+            submitQuiz();
+            return;
+          }
+          timeLeftSec--;
+        };
+        tick();
+        timerInterval = setInterval(tick, 1000);
+      }
+    }
+
+    function revealCurrentQuestion(timedOut) {
+      clearInterval(timerInterval);
+      revealedMap[currentIdx] = timedOut ? 'timeout' : 'revealed';
+      renderQuestion();
+    }
+
+    function isQuestionCorrect(item, userAns) {
+      const qType = item.type || (Array.isArray(item.options) ? 'mcq' : 'short');
+      if (qType === 'mcq') {
+        return userAns === Number(item.answer);
+      }
+      if (qType === 'short') {
+        const expected = String(item.answerText || '').trim().toLowerCase().replace(',', '.');
+        const actual = String(userAns || '').trim().toLowerCase().replace(',', '.');
+        return !!expected && actual === expected;
+      }
+      return false;
     }
 
     function renderQuestion() {
       const qs = activeExam.questions || [];
       const item = qs[currentIdx];
+      const qType = item.type || (Array.isArray(item.options) ? 'mcq' : 'short');
+      const revStatus = revealedMap[currentIdx];
+      const isRevealed = !!revStatus;
+
       document.getElementById('quizProgress').style.width = `${((currentIdx + 1) / qs.length) * 100}%`;
+
+      const typeLabel = qType === 'mcq'
+        ? 'Trắc nghiệm nhiều lựa chọn'
+        : qType === 'short'
+          ? 'Trắc nghiệm trả lời ngắn'
+          : 'Tự luận';
+
+      let bodyHtml = '';
+      if (qType === 'mcq') {
+        const correctIdx = Number(item.answer);
+        const pickedIdx = answers[currentIdx];
+        bodyHtml = `<div class="options">` + item.options.map((opt, i) => {
+          let cls = 'option-btn';
+          if (isRevealed) {
+            if (i === correctIdx) cls += ' correct';
+            else if (i === pickedIdx) cls += ' wrong';
+          } else if (pickedIdx === i) {
+            cls += ' selected';
+          }
+          return `<button class="${cls}" ${isRevealed ? 'disabled' : ''} onclick="selectMcqOption(${i})">
+            <b>${'ABCD'[i]}.</b> ${escapeHtml(opt)}
+          </button>`;
+        }).join('') + `</div>`;
+      } else if (qType === 'short') {
+        const curVal = answers[currentIdx] || '';
+        bodyHtml = `
+          <div class="field">
+            <label>Nhập đáp án ngắn của bạn:</label>
+            <input id="shortAnsInput" type="text" value="${escapeHtml(curVal)}" ${isRevealed ? 'disabled' : ''}
+              placeholder="Ví dụ: 2 hoặc 0,1 hoặc CH3-CH2-CH2OH..."
+              oninput="answers[${currentIdx}] = this.value"
+              onkeydown="if(event.key==='Enter' && !${isRevealed}){ revealCurrentQuestion(false); }" />
+          </div>
+          ${!isRevealed ? `<button class="btn btn-sm btn-green" onclick="revealCurrentQuestion(false)">✔️ Kiểm tra đáp án</button>` : ''}`;
+      } else {
+        const curVal = answers[currentIdx] || '';
+        bodyHtml = `
+          <div class="field">
+            <label>Bài làm / Ý chính tự luận của bạn:</label>
+            <textarea rows="4" ${isRevealed ? 'disabled' : ''} placeholder="Trình bày phương trình, lập luận hoặc kết quả của bạn..."
+              oninput="answers[${currentIdx}] = this.value">${escapeHtml(curVal)}</textarea>
+          </div>
+          ${!isRevealed ? `<button class="btn btn-sm btn-green" onclick="revealCurrentQuestion(false)">📖 Hiện đáp án gợi ý</button>` : ''}`;
+      }
+
+      let feedbackHtml = '';
+      if (isRevealed) {
+        let fbCls = 'feedback-box';
+        let fbTitle = '';
+        if (qType === 'essay') {
+          fbCls += ' ok';
+          fbTitle = revStatus === 'timeout' ? '⏰ Hết giờ! Đáp án gợi ý tự luận:' : '📖 Đáp án gợi ý tự luận:';
+        } else {
+          const ok = isQuestionCorrect(item, answers[currentIdx]);
+          if (revStatus === 'timeout' && answers[currentIdx] === undefined) {
+            fbCls += ' timeout';
+            fbTitle = '⏰ Hết thời gian! Đáp án đúng là:';
+          } else if (ok) {
+            fbCls += ' ok';
+            fbTitle = '✅ Chính xác!';
+          } else {
+            fbCls += ' bad';
+            fbTitle = '❌ Chưa đúng! Đáp án đúng là:';
+          }
+        }
+
+        const ansDisplay = qType === 'mcq'
+          ? `${'ABCD'[Number(item.answer)]}. ${item.options[Number(item.answer)] || ''}`
+          : (item.answerText || '—');
+
+        feedbackHtml = `
+          <div class="${fbCls}">
+            <div style="font-weight:700; margin-bottom:4px;">${escapeHtml(fbTitle)}</div>
+            <div><b>Đáp án:</b> ${escapeHtml(ansDisplay)}</div>
+            ${item.explain ? `<div style="margin-top:6px; color:var(--muted);"><b>Giải thích:</b> ${escapeHtml(item.explain)}</div>` : ''}
+          </div>`;
+      }
+
       document.getElementById('quizQuestionBox').innerHTML = `
+        <span class="q-type-tag">${escapeHtml(typeLabel)}</span>
         <div class="question-text">Câu ${currentIdx + 1}/${qs.length}: ${escapeHtml(item.q)}</div>
-        <div class="options">
-          ${item.options.map((opt, i) => `
-            <button class="option-btn ${answers[currentIdx] === i ? 'selected' : ''}" onclick="selectAnswer(${i})">
-              <b>${'ABCD'[i]}.</b> ${escapeHtml(opt)}
-            </button>`).join('')}
-        </div>`;
+        ${bodyHtml}
+        ${feedbackHtml}`;
+
       document.getElementById('btnPrevQ').disabled = currentIdx === 0;
       document.getElementById('btnNextQ').classList.toggle('hidden', currentIdx === qs.length - 1);
       document.getElementById('btnSubmitQuiz').classList.toggle('hidden', currentIdx !== qs.length - 1);
     }
 
-    function selectAnswer(i) { answers[currentIdx] = i; renderQuestion(); }
+    function selectMcqOption(i) {
+      answers[currentIdx] = i;
+      if (quizMode === '15s_auto') {
+        revealCurrentQuestion(false);
+      } else {
+        renderQuestion();
+      }
+    }
+
     function moveQuestion(delta) {
       const qs = activeExam.questions || [];
       currentIdx = Math.max(0, Math.min(qs.length - 1, currentIdx + delta));
+      if (quizMode === '15s_auto') {
+        if (!revealedMap[currentIdx]) {
+          setupTimerForCurrentMode(true);
+        } else {
+          clearInterval(timerInterval);
+          document.getElementById('quizTimer').textContent = '⏱ Đã mở';
+        }
+      }
       renderQuestion();
     }
+
     function exitQuiz() { clearInterval(timerInterval); showView('exams'); }
 
     async function submitQuiz() {
       clearInterval(timerInterval);
       const qs = activeExam.questions || [];
+      let gradableCount = 0;
       let correctCount = 0;
-      qs.forEach((q, idx) => { if (answers[idx] === Number(q.answer)) correctCount++; });
-      const score = qs.length ? Math.round((correctCount / qs.length) * 100) / 10 : 0;
+      qs.forEach((q, idx) => {
+        const qType = q.type || (Array.isArray(q.options) ? 'mcq' : 'short');
+        if (qType !== 'essay') {
+          gradableCount++;
+          if (isQuestionCorrect(q, answers[idx])) correctCount++;
+        }
+      });
+      const score = gradableCount ? Math.round((correctCount / gradableCount) * 100) / 10 : 10;
       const durationSec = Math.max(1, Math.round((Date.now() - startTimestamp) / 1000));
       document.getElementById('resultSummary').innerHTML =
-        `Đúng <b>${correctCount}/${qs.length}</b> câu • Điểm: <b>${score}/10</b> • Thời gian: <b>${durationSec}s</b>`;
+        `Đúng <b>${correctCount}/${gradableCount}</b> câu tự động chấm (tổng ${qs.length} câu) • Điểm: <b>${score}/10</b> • Thời gian: <b>${durationSec}s</b>`;
       showView('result');
       try {
         await fetch(API_BASE + '/api/scores', {
@@ -946,7 +1210,7 @@ D. 1,0 mol
           body: JSON.stringify({
             name: guestInfo.name, className: guestInfo.className,
             quizId: activeExam.id, quizTitle: activeExam.title,
-            score, correctCount, totalCount: qs.length, durationSec
+            score, correctCount, totalCount: gradableCount || qs.length, durationSec
           })
         });
         toast('Đã lưu điểm lên Bảng xếp hạng!');
