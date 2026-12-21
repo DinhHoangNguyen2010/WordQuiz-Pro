@@ -228,7 +228,7 @@
         <div class="row" style="justify-content: space-between; margin-bottom: 16px;">
           <div>
             <h2 style="font-size: 22px;">🛠️ Quản lý đề thi (Thầy cô)</h2>
-            <p style="font-size: 13px; color: var(--muted);">Đề thi được lưu trực tiếp lên MongoDB Atlas.</p>
+            <p style="font-size: 13px; color: var(--muted);">Tải file Word (.docx) / PDF (.pdf) / TXT / JSON hoặc dán câu hỏi và lưu trực tiếp lên MongoDB Atlas.</p>
           </div>
         </div>
         <div class="grid-2">
@@ -264,6 +264,14 @@
           </div>
           <div>
             <div class="field">
+              <label>Tải file đề thi nhanh (.docx, .pdf, .txt, .json)</label>
+              <div class="row">
+                <input id="tFileInput" type="file" accept=".docx,.pdf,.txt,.json" style="flex:1; background:#120e24; border:1px solid var(--border); border-radius:10px; padding:8px; font-size:13px;" onchange="handleQuestionFile(event)" />
+                <button class="btn btn-sm" type="button" onclick="fillSampleQuestions()">📝 Chèn câu hỏi mẫu</button>
+              </div>
+              <div id="tFileStatus" style="font-size:12px; color:var(--muted); margin-top:4px;">Hỗ trợ đọc trực tiếp Word (.docx), PDF (.pdf), TXT và JSON ngay trên trình duyệt.</div>
+            </div>
+            <div class="field">
               <label>Câu hỏi (dạng văn bản nhanh hoặc JSON)</label>
               <textarea id="tQuestions" rows="10" placeholder='Câu 1: Công thức của nước là gì?
 A. H2O
@@ -274,7 +282,6 @@ D. O2
             </div>
             <div class="row">
               <button class="btn btn-primary" onclick="saveExam()">💾 Lưu & Đăng đề lên MongoDB</button>
-              <button class="btn" onclick="fillSampleQuestions()">📝 Chèn câu hỏi mẫu</button>
             </div>
           </div>
         </div>
@@ -436,10 +443,75 @@ D. O2
 
   <div id="toast" class="toast"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window['pdfjsLib']) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    async function extractTextFromDocx(file) {
+      if (!window.mammoth) throw new Error('Thiếu thư viện đọc Word (mammoth)');
+      const buf = await file.arrayBuffer();
+      const res = await mammoth.extractRawText({ arrayBuffer: buf });
+      return res.value || '';
+    }
+
+    async function extractTextFromPdf(file) {
+      if (!window.pdfjsLib) throw new Error('Thiếu thư viện đọc PDF (pdf.js)');
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      let fullText = '';
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const tc = await page.getTextContent();
+        const pageLines = tc.items.map(it => it.str).join(' ');
+        fullText += pageLines + '\n';
+      }
+      return fullText;
+    }
+
+    async function handleQuestionFile(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('tFileStatus');
+      const nameLower = file.name.toLowerCase();
+      statusEl.textContent = '⏳ Đang đọc file: ' + file.name + '...';
+
+      try {
+        let text = '';
+        if (nameLower.endsWith('.docx')) {
+          text = await extractTextFromDocx(file);
+        } else if (nameLower.endsWith('.pdf')) {
+          text = await extractTextFromPdf(file);
+        } else {
+          text = await file.text();
+        }
+
+        const cleaned = text.replace(/\r\n/g, '\n').trim();
+        if (!cleaned) {
+          statusEl.textContent = '⚠️ Không trích xuất được nội dung văn bản từ file này (có thể PDF dạng ảnh scan).';
+          toast('File không có chữ để đọc tự động');
+          return;
+        }
+
+        document.getElementById('tQuestions').value = cleaned;
+        if (!document.getElementById('tExamTitle').value.trim()) {
+          document.getElementById('tExamTitle').value = file.name.replace(/\.(docx|pdf|txt|json)$/i, '');
+        }
+        const parsedCount = parseQuestions(cleaned).length;
+        statusEl.textContent = `✅ Đã đọc "${file.name}" — nhận diện được ${parsedCount} câu hỏi (bạn có thể kiểm tra lại trước khi lưu).`;
+        toast(`Đã nạp nội dung từ ${file.name}`);
+      } catch (err) {
+        statusEl.textContent = '❌ Lỗi đọc file: ' + (err && err.message ? err.message : 'Không hỗ trợ');
+        toast('Không đọc được file này');
+      }
+    }
+  </script>
   <script>
     const API_BASE = window.location.origin;
     let authToken = localStorage.getItem('wq_token') || '';
-    let currentUser = null; // { id, username, fullName, className, role }
+    let currentUser = null;
     let exams = [];
     let pendingExam = null;
     let activeExam = null;

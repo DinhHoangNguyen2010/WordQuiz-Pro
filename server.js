@@ -28,7 +28,6 @@ mongoose
     process.exit(1);
   });
 
-// --- Helper mã hóa mật khẩu & token (không cần cài thêm thư viện ngoài) ---
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -70,7 +69,6 @@ function getAuthUser(req) {
   return verifyToken(auth.slice(7));
 }
 
-// --- Schemas ---
 const userSchema = new mongoose.Schema(
   {
     username: { type: String, required: true, unique: true, lowercase: true, trim: true, minlength: 3, maxlength: 40 },
@@ -117,12 +115,10 @@ const User = mongoose.model('User', userSchema);
 const Score = mongoose.model('Score', scoreSchema);
 const Exam = mongoose.model('Exam', examSchema);
 
-// --- Routes ---
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, status: 'WordQuiz API đang chạy' });
 });
 
-// Đăng ký tài khoản (Học sinh hoặc Giáo viên)
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { username, password, fullName, className, role, teacherCode } = req.body || {};
@@ -167,7 +163,6 @@ app.post('/api/auth/register', async (req, res) => {
   }
 });
 
-// Đăng nhập tài khoản
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { username, password } = req.body || {};
@@ -193,7 +188,6 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// Kiểm tra phiên đăng nhập hiện tại
 app.get('/api/auth/me', async (req, res) => {
   const payload = getAuthUser(req);
   if (!payload) return res.status(401).json({ error: 'Chưa đăng nhập' });
@@ -202,7 +196,6 @@ app.get('/api/auth/me', async (req, res) => {
   res.json({ user: { id: user._id, username: user.username, fullName: user.fullName, className: user.className, role: user.role } });
 });
 
-// Lấy bảng xếp hạng
 app.get('/api/scores', async (req, res) => {
   try {
     const filter = {};
@@ -219,7 +212,6 @@ app.get('/api/scores', async (req, res) => {
   }
 });
 
-// Lưu điểm mới
 app.post('/api/scores', async (req, res) => {
   try {
     const authUser = getAuthUser(req);
@@ -262,7 +254,6 @@ app.post('/api/scores', async (req, res) => {
   }
 });
 
-// Lấy danh sách đề thi
 app.get('/api/exams', async (req, res) => {
   try {
     const exams = await Exam.find().sort({ createdAt: -1 }).lean();
@@ -272,7 +263,6 @@ app.get('/api/exams', async (req, res) => {
   }
 });
 
-// Thầy cô tạo/cập nhật đề thi (yêu cầu đăng nhập tài khoản teacher)
 app.post('/api/exams', async (req, res) => {
   try {
     const authUser = getAuthUser(req);
@@ -306,7 +296,6 @@ app.post('/api/exams', async (req, res) => {
   }
 });
 
-// Phục vụ trang chủ
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
