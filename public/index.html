@@ -177,7 +177,7 @@ function field(q,n,a){
 function practice(i,e,ans){
   document.querySelectorAll('.take>div:first-child>.p').forEach((card,n)=>{
     const q=e.questions[n];if(q.type=='essay')return;
-    const b=document.createElement('button'),out=document.createElement('div');b.className='m';b.textContent='Xác nhận';card.append(b,out);
+    const out=document.createElement('div');card.append(out);let busy=false;
     const lock=r=>{
       if(r.given===null)delete ans[n];else ans[n]=r.given;
       card.querySelectorAll('input').forEach(x=>{const j=x.dataset.j;
@@ -185,13 +185,14 @@ function practice(i,e,ans){
       const norm=v=>String(v??'').toLowerCase().replace(/\s+/g,'').replace(/,/g,'.');
       const ok=q.type=='ds'?r.answer.every((v,j)=>r.given?.[j]===v):q.type=='short'?norm(r.given)==norm(r.answer):r.given===r.answer;
       const key=q.type=='ds'?r.answer.map((v,j)=>'abcdef'[j]+') '+(v?'Đúng':'Sai')).join('; '):q.type=='short'?r.answer:'ABCDEF'[r.answer];
-      out.innerHTML=`<p style="font-weight:600;color:${ok?'#2fbf71':'#ff5d73'}">${ok?'Chính xác':'Chưa đúng'}. Đáp án: ${esc(key)}</p>`;b.remove();mark(ans);
+      out.innerHTML=`<p style="font-weight:600;color:${ok?'#2fbf71':'#ff5d73'}">${ok?'Chính xác':'Chưa đúng'}. Đáp án: ${esc(key)}</p>`+(n<e.questions.length-1?`<button class="m" onclick="go(${n+1})">Câu tiếp</button>`:'');mark(ans);
     };
     if(e.checked[n])return lock(e.checked[n]);
-    b.onclick=async()=>{
+    // Chọn xong là chấm ngay; câu đúng/sai chấm khi đã chọn đủ các ý
+    card.onchange=async()=>{
       const a=ans[n];
-      if(a===undefined||a===''||(q.type=='ds'&&q.options.some((_,j)=>a[j]===undefined)))return alert('Hãy trả lời đủ câu này trước');
-      b.disabled=true;try{lock(await api(url(i)+'/check',{n,answer:a,guest:me.guest}))}catch(x){b.disabled=false;throw x}
+      if(busy||a===undefined||a===''||(q.type=='ds'&&q.options.some((_,j)=>a[j]===undefined)))return;
+      busy=true;try{lock(await api(url(i)+'/check',{n,answer:a,guest:me.guest}))}finally{busy=false}
     };
   });
 }
