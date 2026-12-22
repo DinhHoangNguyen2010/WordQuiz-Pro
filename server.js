@@ -1,7 +1,10 @@
 require('dotenv').config();
 const path = require('path'), crypto = require('crypto'), express = require('express'), mongoose = require('mongoose');
-const { MONGODB_URI, JWT_SECRET, TEACHER_CODE, PORT = 3000 } = process.env;
-if (!MONGODB_URI || !JWT_SECRET || !TEACHER_CODE) { console.error('Cần đặt MONGODB_URI, JWT_SECRET, TEACHER_CODE'); process.exit(1); }
+const { MONGODB_URI, TEACHER_CODE, PORT = 3000 } = process.env;
+if (!MONGODB_URI) { console.error('Thiếu biến môi trường MONGODB_URI (chuỗi kết nối MongoDB Atlas)'); process.exit(1); }
+// Không đặt JWT_SECRET thì tạo khóa từ chuỗi kết nối (vốn đã bí mật)
+const JWT_SECRET = process.env.JWT_SECRET || crypto.createHash('sha256').update('jwt:' + MONGODB_URI).digest('hex');
+if (!TEACHER_CODE) console.warn('Chưa đặt TEACHER_CODE: tạm khóa đăng ký giáo viên mới');
 const S = (name, def, opt) => mongoose.model(name, new mongoose.Schema(def, { timestamps: true, ...opt }));
 const User = S('User', { username: { type: String, unique: true }, passwordHash: String, fullName: String, className: String, role: String });
 const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array });
@@ -101,4 +104,4 @@ route('post', '/exams/:id/submit', 'guest', async ({ params, user, body }) => {
   return { score, correct, total, late };
 });
 mongoose.connect(MONGODB_URI).then(() => app.listen(PORT, () => console.log('http://localhost:' + PORT)))
-  .catch(e => { console.error(e.message); process.exit(1); });
+  .catch(e => { console.error('Không kết nối được MongoDB Atlas:', e.message, '- kiểm tra mật khẩu trong MONGODB_URI và mục Network Access trên Atlas'); process.exit(1); });
