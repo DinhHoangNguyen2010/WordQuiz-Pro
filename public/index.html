@@ -20,7 +20,22 @@ label.o{display:block;padding:10px 12px;margin:8px 0;border:1px solid #e1e6f2;bo
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #e1e6f2;padding:8px}
 @media(max-width:760px){.split,.take{grid-template-columns:1fr}.sheet{position:static}}
 </style>
-<header><b>Dán Đề</b><span id="nav"></span></header><main id="app"></main>
+<style>
+body{--bg:linear-gradient(#070b24,#1b1650 55%,#4a2260);--card:rgba(20,22,64,.72);--ink:#f6f1ff;--line:rgba(255,214,140,.28);--hi:#ffb347;--on:#2a1500;--fx:#ffb347;background:var(--bg) fixed;color:var(--ink);min-height:100vh}
+body.dao{--bg:linear-gradient(#fff1f4,#ffd3de);--card:rgba(255,255,255,.82);--ink:#4a1627;--line:#f3a9bc;--hi:#c81e55;--on:#fff;--fx:#ff6f98}
+body.sang{--bg:#f4f6fb;--card:#fff;--ink:#17233f;--line:#d5dcec;--hi:#2f55d4;--on:#fff}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+header{background:var(--card);backdrop-filter:blur(12px);box-shadow:0 1px 0 var(--line)}header b,.stats b,.score{color:var(--hi)}
+.p{background:var(--card);border-color:var(--line);border-radius:18px;backdrop-filter:blur(10px)}
+.grid .p{border-top:5px solid var(--hi);transition:transform .2s,box-shadow .2s}.grid .p:hover{transform:translateY(-4px);box-shadow:0 10px 30px var(--line)}
+input,textarea,select{background:var(--card);color:var(--ink);border-color:var(--line)}option{color:#17233f;background:#fff}
+button{background:transparent;color:var(--ink);border-color:var(--line);border-radius:99px}button.m,button.num.m{background:var(--hi);border-color:var(--hi);color:var(--on)}
+button.done{background:#1f9d63;color:#fff}label.o{border-color:var(--line)}label.o:has(:checked){background:var(--line);border-color:var(--hi)}
+td{border-color:var(--line)}.bar{background:var(--hi)}#clock{background:var(--hi);color:var(--on)}.bad{color:#ff5d73}
+.hero{text-align:center;padding:28px 0}.hero h1{font-size:clamp(34px,7vw,66px);line-height:1.15;margin:0;color:var(--hi)}
+.login{max-width:460px;margin:auto}.score{font-size:120px;text-align:center}
+</style>
+<canvas id="fx"></canvas><header><b>🏮 Dán Đề</b><button id="mode"></button><span id="nav"></span></header><main id="app"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <script>
@@ -36,8 +51,8 @@ async function api(url,body,method){
 function logout(){localStorage.removeItem('me');me=null;auth()}
 function auth(){
   $('nav').innerHTML='';
-  show(`<div class="p"><h2>Đăng nhập</h2><input id="u" placeholder="Tên đăng nhập"><input id="pw" type="password" placeholder="Mật khẩu"><button class="m" onclick="sign('login')">Đăng nhập</button>
-  <h3>Chưa có tài khoản?</h3><p>Điền hai ô trên, rồi thêm:</p><input id="fn" placeholder="Họ và tên"><input id="cl" placeholder="Lớp"><input id="tc" type="password" placeholder="Mã giáo viên (học sinh để trống)"><button onclick="sign('register')">Tạo tài khoản</button></div><div class="p"><h3>Vào với tư cách khách</h3><input id="gn" placeholder="Họ và tên"><input id="gc" placeholder="Lớp"><button onclick="guest()">Vào làm bài</button></div>`);
+  show(`<div class="hero"><h1>Thắp đèn, vào phòng thi</h1><p>Đăng đề trong một phút, chấm điểm ngay khi nộp.</p></div><div class="login"><div class="p"><h2>Đăng nhập</h2><input id="u" placeholder="Tên đăng nhập"><input id="pw" type="password" placeholder="Mật khẩu"><button class="m" onclick="sign('login')">Đăng nhập</button>
+  <h3>Chưa có tài khoản?</h3><p>Điền hai ô trên, rồi thêm:</p><input id="fn" placeholder="Họ và tên"><input id="cl" placeholder="Lớp"><input id="tc" type="password" placeholder="Mã giáo viên (học sinh để trống)"><button onclick="sign('register')">Tạo tài khoản</button></div><div class="p"><h3>Vào với tư cách khách</h3><input id="gn" placeholder="Họ và tên"><input id="gc" placeholder="Lớp"><button onclick="guest()">Vào làm bài</button></div></div>`);
 }
 function guest(){
   if(!$('gn').value.trim())return alert('Nhập họ tên');
@@ -46,7 +61,7 @@ function guest(){
 }
 async function board(id){
   const r=await api('/scores'+(id?'?quizId='+encodeURIComponent(id):''));
-  show(`<div class="p"><h2>Bảng xếp hạng</h2><select onchange="board(this.value)"><option value="">Tất cả đề</option>${list.map(e=>`<option value="${esc(e.id)}" ${e.id==id?'selected':''}>${esc(e.title)}</option>`).join('')}</select><button onclick="board('${esc(id||'')}')">Làm mới</button><table>${r.map((s,n)=>`<tr><td>${n+1}<td>${esc(s.name)}<br><small>${esc(s.className)}, ${esc(s.quizTitle)}</small><td><b>${s.score}</b><td>${s.durationSec}s`).join('')||'<tr><td>Chưa có điểm nào.'}</table></div>`);
+  show(`<button onclick="home()">← Quay lại</button><div class="p"><h2>Bảng xếp hạng</h2><select onchange="board(this.value)"><option value="">Tất cả đề</option>${list.map(e=>`<option value="${esc(e.id)}" ${e.id==id?'selected':''}>${esc(e.title)}</option>`).join('')}</select><button onclick="board('${esc(id||'')}')">Làm mới</button><table>${r.map((s,n)=>`<tr><td>${n+1}<td>${esc(s.name)}<br><small>${esc(s.className)}, ${esc(s.quizTitle)}</small><td><b>${s.score}</b><td>${s.durationSec}s`).join('')||'<tr><td>Chưa có điểm nào.'}</table></div>`);
 }
 async function sign(kind){
   me=null;me=await api('/'+kind,{username:$('u').value,password:$('pw').value,fullName:$('fn').value,className:$('cl').value,teacherCode:$('tc').value});
@@ -68,7 +83,7 @@ async function del(i){if(confirm('Xóa đề “'+list[i].title+'”?')){await a
 async function results(i){
   const r=await api(url(i)+'/results'),v=r.map(x=>x.score),n=v.length;
   const bins=[[0,5,'Dưới 5'],[5,6.5,'5 đến dưới 6,5'],[6.5,8,'6,5 đến dưới 8'],[8,11,'8 đến 10']].map(([a,b,t])=>[t,v.filter(x=>x>=a&&x<b).length]);
-  show(`<h2>${esc(list[i].title)}</h2><div class="stats"><div class="p">Lượt nộp<b>${n}</b></div><div class="p">Trung bình<b>${n?(v.reduce((a,b)=>a+b,0)/n).toFixed(2):0}</b></div><div class="p">Cao nhất<b>${n?Math.max(...v):0}</b></div></div>
+  show(`<button onclick="home()">← Quay lại</button><h2>${esc(list[i].title)}</h2><div class="stats"><div class="p">Lượt nộp<b>${n}</b></div><div class="p">Trung bình<b>${n?(v.reduce((a,b)=>a+b,0)/n).toFixed(2):0}</b></div><div class="p">Cao nhất<b>${n?Math.max(...v):0}</b></div></div>
   <div class="p"><h3>Phổ điểm</h3>${bins.map(([t,c])=>`${t}: ${c}<div class="bar" style="width:${n?c/n*100:0}%"></div>`).join('')}</div>
   <div class="p tw"><button id="csv">Tải bảng điểm (Excel/CSV)</button><table>${r.map(x=>`<tr><td>${esc(x.name)}<td>${esc(x.className)}<td><b>${x.score}</b><td>${x.correctCount}/${x.totalCount}<td>${Math.round(x.durationSec/60)} phút`).join('')||'<tr><td>Chưa có ai nộp bài.'}</table></div>`);
   $('csv').onclick=()=>{const cell=c=>'"'+String(c??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
@@ -78,7 +93,7 @@ const local=d=>d?new Date(new Date(d)-new Date(d).getTimezoneOffset()*6e4).toISO
 async function edit(i){
   const e=i==null?{questions:[],durationMinutes:45}:await api(url(i));
   const text=toText(e.questions);
-  show(`<div class="split"><div class="p"><h2>${e.id?'Sửa đề':'Đăng đề mới'}</h2><input id="ti" placeholder="Tên đề" value="${esc(e.title)}"><input id="su" placeholder="Môn, lớp" value="${esc(e.subject)}">
+  show(`<button onclick="confirm('Thoát mà không lưu thay đổi?')&&home()">← Quay lại</button><div class="split"><div class="p"><h2>${e.id?'Sửa đề':'Đăng đề mới'}</h2><input id="ti" placeholder="Tên đề" value="${esc(e.title)}"><input id="su" placeholder="Môn, lớp" value="${esc(e.subject)}">
   Thời gian làm bài (phút)<input id="du" type="number" min="1" value="${e.durationMinutes}">Giờ mở (bỏ trống: mở ngay)<input id="st" type="datetime-local" value="${local(e.startTime)}">Giờ đóng (bỏ trống: không đóng)<input id="en" type="datetime-local" value="${local(e.endTime)}">
   <button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
   <textarea id="tx" rows="12" oninput="preview()" placeholder="Câu 1: Công thức của nước?&#10;*A. H2O&#10;B. CO2">${esc(text)}</textarea><button class="m" id="save">Đăng đề</button></div><div class="pane" id="pv"></div></div>`);
@@ -133,17 +148,38 @@ async function start(i){
   if(!confirm('Mỗi đề chỉ nộp được một lần, đồng hồ chạy ngay khi bắt đầu. Làm bài?'))return;
   const e=await api(url(i)+'/start',{guest:me.guest}),key='bai-'+e.id+(me.guest?.id||me.user.fullName),ans=JSON.parse(localStorage.getItem(key)||'{}');
   $('nav').innerHTML='';
-  show(`<div id="clock"></div><h2>${esc(e.title)}</h2><div class="take"><div>`+e.questions.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}${q.options.map((o,j)=>`<label class="o"><input type="radio" name="q${n}" value="${j}" ${ans[n]===j?'checked':''}>${'ABCDEF'[j]}. ${esc(o)}</label>`).join('')}</div>`).join('')+'<button onclick="go(cur-1)">Câu trước</button><button onclick="go(cur+1)">Câu tiếp</button></div><div class="p sheet"><h3>Phiếu trả lời</h3>'+e.questions.map((q,n)=>`<button class="num" onclick="go(${n})">${n+1}</button>`).join('')+'<button class="m" id="send">Nộp bài</button></div></div>');
+  show(`<div id="clock"></div><h2>${esc(e.title)}</h2><div class="take"><div>`+e.questions.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}${q.options.map((o,j)=>`<label class="o"><input type="radio" name="q${n}" value="${j}" ${ans[n]===j?'checked':''}>${'ABCDEF'[j]}. ${esc(o)}</label>`).join('')}</div>`).join('')+'<button onclick="go(cur-1)">Câu trước</button><button onclick="go(cur+1)">Câu tiếp</button></div><div class="p sheet"><h3>Phiếu trả lời</h3>'+e.questions.map((q,n)=>`<button class="num" onclick="go(${n})">${n+1}</button>`).join('')+'<button class="m" id="send">Nộp bài</button><button id="quit">Thoát</button></div></div>');
   go(0);mark(ans);
   $('app').onchange=ev=>{if(ev.target.type=='radio'){ans[ev.target.name.slice(1)]=+ev.target.value;localStorage.setItem(key,JSON.stringify(ans));mark(ans)}};
   let sent=false;const end=Date.now()+e.secondsLeft*1000;
   const submit=async()=>{if(sent)return;sent=true;clearInterval(timer);
     try{const r=await api(url(i)+'/submit',{answers:ans,guest:me.guest});$('app').onchange=null;localStorage.removeItem(key);
-      show(`<div class="p"><div class="score">${r.score}</div><p>Đúng ${r.correct}/${r.total} câu${r.late?'. Nộp quá giờ nên không được tính điểm':''}</p><button onclick="home()">Về danh sách</button><button class="m" onclick="home().then(()=>board(list[${i}].id))">Xem xếp hạng</button></div>`)}
+      show(`<div class="p"><div class="score">${r.score}</div><p>Đúng ${r.correct}/${r.total} câu${r.late?'. Nộp quá giờ nên không được tính điểm':''}</p><button onclick="home()">Về danh sách</button><button class="m" onclick="home().then(()=>board(list[${i}].id))">Xem xếp hạng</button></div>`);if(r.score>=8)party()}
     catch{sent=false}};
+  $('quit').onclick=()=>{if(confirm('Thoát ra? Đồng hồ vẫn chạy, quá giờ mới nộp sẽ không được tính điểm.')){$('app').onchange=null;home()}};
   $('send').onclick=()=>confirm(`Đã làm ${Object.keys(ans).length}/${e.questions.length} câu. Nộp bài?`)&&submit();
   const tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));$('clock').textContent=`Còn ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(!s)submit()};
   timer=setInterval(tick,1000);tick();
 }
+const cv=$('fx'),cx=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const modes={dem:'🌙 Đèn trời',dao:'🌸 Hoa đào',sang:'☀️ Tập trung'};let mode=localStorage.getItem('mode')||'dem',bits=[],burst=[];
+function setMode(m){mode=m;localStorage.setItem('mode',m);document.body.className=m;$('mode').textContent=modes[m]}
+$('mode').onclick=()=>{const k=Object.keys(modes);setMode(k[(k.indexOf(mode)+1)%3]);if(still)draw()};
+function size(){cv.width=innerWidth;cv.height=innerHeight;bits=Array.from({length:Math.min(34,innerWidth/28)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:5+Math.random()*13,v:.2+Math.random()*.6}));if(still)draw()}
+function party(){if(still)return;for(let i=0;i<220;i++){const a=Math.random()*7,v=2+Math.random()*7;burst.push({x:cv.width/2,y:cv.height/3,dx:Math.cos(a)*v,dy:Math.sin(a)*v,t:110,c:`hsl(${Math.random()*360},95%,62%)`})}cv.style.zIndex=9;setTimeout(()=>cv.style.zIndex='',2000)}
+function draw(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  if(mode!='sang')for(const b of bits){
+    const d=mode=='dao';b.y+=d?b.v:-b.v;const x=b.x+Math.sin(b.y/60+b.r)*18;
+    if(b.y<-40)b.y=cv.height+40;if(b.y>cv.height+40)b.y=-40;
+    cx.save();cx.translate(x,b.y);
+    if(d){cx.rotate(b.y/50);cx.fillStyle='#ff7fa5aa';for(let k=0;k<5;k++){cx.rotate(1.2566);cx.beginPath();cx.ellipse(0,b.r*.45,b.r*.28,b.r*.45,0,0,7);cx.fill()}}
+    else{cx.shadowColor='#ff9a2e';cx.shadowBlur=b.r*2;cx.fillStyle='#ffb347cc';cx.beginPath();cx.moveTo(-b.r*.7,-b.r);cx.quadraticCurveTo(0,-b.r*1.5,b.r*.7,-b.r);cx.lineTo(b.r*.45,b.r*.6);cx.lineTo(-b.r*.45,b.r*.6);cx.fill();cx.fillStyle='#fff3c4';cx.fillRect(-b.r*.2,b.r*.45,b.r*.4,b.r*.2)}
+    cx.restore();
+  }
+  burst=burst.filter(p=>p.t-->0);for(const p of burst){p.x+=p.dx;p.y+=p.dy;p.dy+=.09;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,6,6)}
+  if(!still)requestAnimationFrame(draw);
+}
+setMode(modes[mode]?mode:'dem');size();addEventListener('resize',size);if(!still)draw();
 me?home():auth();
 </script>
