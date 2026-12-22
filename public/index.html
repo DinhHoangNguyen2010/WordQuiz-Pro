@@ -102,12 +102,12 @@ async function edit(i){
   const text=toText(e.questions);
   show(`<button onclick="confirm('Thoát mà không lưu thay đổi?')&&home()">← Quay lại</button><div class="split"><div class="p"><h2>${e.id?'Sửa đề':'Đăng đề mới'}</h2><input id="ti" placeholder="Tên đề" value="${esc(e.title)}"><input id="su" placeholder="Môn, lớp" value="${esc(e.subject)}">
   Thời gian làm bài (phút)<input id="du" type="number" min="1" value="${e.durationMinutes}">Giờ mở (bỏ trống: mở ngay)<input id="st" type="datetime-local" value="${local(e.startTime)}">Giờ đóng (bỏ trống: không đóng)<input id="en" type="datetime-local" value="${local(e.endTime)}">
-  <button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
+  <label class="o"><input type="checkbox" id="ins" ${e.instant?'checked':''}>Hiện đáp án sau mỗi câu (chế độ ôn tập)</label><button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
   <textarea id="tx" rows="12" oninput="preview()" placeholder="Câu 1: Công thức của nước?&#10;*A. H2O&#10;B. CO2">${esc(text)}</textarea><button class="m" id="save">Đăng đề</button></div><div class="pane" id="pv"></div></div>`);
   $('save').onclick=async()=>{
     if(!parsed.length||!parsed.every(valid))return alert('Sửa các câu báo đỏ trước khi đăng');
     const iso=v=>v?new Date(v).toISOString():null;
-    await api('/exams',{id:e.id,title:$('ti').value,subject:$('su').value,durationMinutes:$('du').value,startTime:iso($('st').value),endTime:iso($('en').value),questions:parsed});home();
+    await api('/exams',{id:e.id,title:$('ti').value,subject:$('su').value,durationMinutes:$('du').value,startTime:iso($('st').value),endTime:iso($('en').value),instant:$('ins').checked,questions:parsed});home();
   };
   preview();
 }
@@ -174,10 +174,32 @@ function field(q,n,a){
   if(q.type=='ds')return q.options.map((o,j)=>`<p>${'abcdef'[j]}) ${esc(o)}</p>`+[true,false].map(v=>`<label class="o"><input type="radio" name="q${n}_${j}" data-n="${n}" data-j="${j}" value="${+v}" ${a?.[j]===v?'checked':''}>${v?'Đúng':'Sai'}</label>`).join('')).join('');
   return (q.options||[]).map((o,j)=>`<label class="o"><input type="radio" name="q${n}" data-n="${n}" value="${j}" ${a===j?'checked':''}>${'ABCDEF'[j]}. ${esc(o)}</label>`).join('');
 }
+function practice(i,e,ans){
+  document.querySelectorAll('.take>div:first-child>.p').forEach((card,n)=>{
+    const q=e.questions[n];if(q.type=='essay')return;
+    const b=document.createElement('button'),out=document.createElement('div');b.className='m';b.textContent='Xác nhận';card.append(b,out);
+    const lock=r=>{
+      if(r.given===null)delete ans[n];else ans[n]=r.given;
+      card.querySelectorAll('input').forEach(x=>{const j=x.dataset.j;
+        if(x.type=='radio')x.checked=j===undefined?r.given===+x.value:r.given?.[j]===(x.value=='1');else x.value=r.given??'';x.disabled=true});
+      const norm=v=>String(v??'').toLowerCase().replace(/\s+/g,'').replace(/,/g,'.');
+      const ok=q.type=='ds'?r.answer.every((v,j)=>r.given?.[j]===v):q.type=='short'?norm(r.given)==norm(r.answer):r.given===r.answer;
+      const key=q.type=='ds'?r.answer.map((v,j)=>'abcdef'[j]+') '+(v?'Đúng':'Sai')).join('; '):q.type=='short'?r.answer:'ABCDEF'[r.answer];
+      out.innerHTML=`<p style="font-weight:600;color:${ok?'#2fbf71':'#ff5d73'}">${ok?'Chính xác':'Chưa đúng'}. Đáp án: ${esc(key)}</p>`;b.remove();mark(ans);
+    };
+    if(e.checked[n])return lock(e.checked[n]);
+    b.onclick=async()=>{
+      const a=ans[n];
+      if(a===undefined||a===''||(q.type=='ds'&&q.options.some((_,j)=>a[j]===undefined)))return alert('Hãy trả lời đủ câu này trước');
+      b.disabled=true;try{lock(await api(url(i)+'/check',{n,answer:a,guest:me.guest}))}catch(x){b.disabled=false;throw x}
+    };
+  });
+}
 async function start(i){
   if(!confirm('Mỗi đề chỉ nộp được một lần, đồng hồ chạy ngay khi bắt đầu. Làm bài?'))return;
   const e=await api(url(i)+'/start',{guest:me.guest}),key='bai-'+e.id+(me.guest?.id||me.user.fullName),ans=JSON.parse(localStorage.getItem(key)||'{}');
   show(`<div id="clock"></div><h2>${esc(e.title)}</h2><div class="take"><div>`+e.questions.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}${field(q,n,ans[n])}</div>`).join('')+'<button onclick="go(cur-1)">Câu trước</button><button onclick="go(cur+1)">Câu tiếp</button></div><div class="p sheet"><h3>Phiếu trả lời</h3>'+e.questions.map((q,n)=>`<button class="num" onclick="go(${n})">${n+1}</button>`).join('')+'<button class="m" id="send">Nộp bài</button><button id="quit">Thoát</button></div></div>');
+  if(e.instant)practice(i,e,ans);
   go(0);mark(ans);$('nav').innerHTML='';
   $('app').oninput=ev=>{const t=ev.target,{n,j}=t.dataset;if(n===undefined)return;
     if(j!==undefined)(ans[n]=ans[n]||[])[j]=t.value=='1';else if(t.type=='radio')ans[n]=+t.value;else ans[n]=t.value;
