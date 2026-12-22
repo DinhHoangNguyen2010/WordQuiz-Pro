@@ -10,7 +10,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid #
 button{font:600 14px 'Be Vietnam Pro',sans-serif;padding:8px 14px;margin:3px;border:1px solid #cdd4e6;border-radius:8px;background:#fff;color:#2f55d4;cursor:pointer}
 button.m{background:#2f55d4;border-color:#2f55d4;color:#fff}
 .grid,.split,.take{display:grid;gap:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.grid .p{margin:0}
-.split{grid-template-columns:1fr 1fr;align-items:start}.pane{max-height:75vh;overflow:auto}
+.split{grid-template-columns:1fr 1fr;align-items:start}.pane{max-height:75vh;overflow:auto}h2,h3{overflow-wrap:anywhere}.grid .p{min-width:0}
 .take{grid-template-columns:1fr 250px;align-items:start}.sheet{position:sticky;top:56px}.num{width:40px;padding:8px 0}button.done{background:#d9f2e3;color:#137a45}button.num.m{background:#2f55d4;color:#fff}
 label.o{display:block;padding:10px 12px;margin:8px 0;border:1px solid #e1e6f2;border-radius:8px;cursor:pointer}label.o:has(:checked){border-color:#2f55d4;background:#eaefff}label.o input{width:auto;margin:0 8px 0 0}
 .stats{display:flex;gap:12px}.stats .p{flex:1}.stats b{display:block;font-size:28px;color:#2f55d4}
@@ -44,10 +44,12 @@ let me=JSON.parse(localStorage.getItem('me')||'null'), list=[], timer, parsed=[]
 const show=h=>{clearInterval(timer);$('app').innerHTML=h;scrollTo(0,0)};
 async function api(url,body,method){
   const r=await fetch('/api'+url,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json',Authorization:'Bearer '+(me?.token||'')},body:body&&JSON.stringify(body)});
-  const d=await r.json();
-  if(!r.ok){if(r.status==401&&me?.token)logout();alert(d.error);throw Error(d.error)}
+  const d=await r.json().catch(()=>({error:'Máy chủ trả về lỗi '+r.status}));
+  if(!r.ok){if(r.status==401&&me?.token)logout();alert(d.error);throw Object.assign(Error(d.error),{shown:true})}
   return d;
 }
+const report=x=>{if(!x?.shown)alert('Web gặp lỗi: '+(x?.message||x)+'. Hãy chụp màn hình thông báo này.')};
+addEventListener('unhandledrejection',e=>report(e.reason));addEventListener('error',e=>report(e.error||e.message));
 function logout(){localStorage.removeItem('me');me=null;auth()}
 function auth(){
   $('nav').innerHTML='';
@@ -61,7 +63,7 @@ function guest(){
 }
 async function board(id){
   const r=await api('/scores'+(id?'?quizId='+encodeURIComponent(id):''));
-  show(`<button onclick="home()">← Quay lại</button><div class="p"><h2>Bảng xếp hạng</h2><select onchange="board(this.value)"><option value="">Tất cả đề</option>${list.map(e=>`<option value="${esc(e.id)}" ${e.id==id?'selected':''}>${esc(e.title)}</option>`).join('')}</select><button onclick="board('${esc(id||'')}')">Làm mới</button><table>${r.map((s,n)=>`<tr><td>${n+1}<td>${esc(s.name)}<br><small>${esc(s.className)}, ${esc(s.quizTitle)}</small><td><b>${s.score}</b><td>${s.durationSec}s`).join('')||'<tr><td>Chưa có điểm nào.'}</table></div>`);
+  show(`<button onclick="home()">← Quay lại</button><div class="p"><h2>Bảng xếp hạng</h2><select onchange="board(this.value)"><option value="">Tất cả đề</option>${list.map(e=>`<option value="${esc(e.id)}" ${e.id==id?'selected':''}>${esc(e.title)}</option>`).join('')}</select><button onclick="board('${esc(id||'')}')">Làm mới</button><table>${r.map((s,n)=>`<tr><td>${n+1}<td>${esc(s.name)}<br><small>${esc(s.className)}, ${esc(s.quizTitle)}</small><td><b>${s.score}</b>${s.pending?'<br><small>chờ chấm</small>':''}<td>${s.durationSec}s`).join('')||'<tr><td>Chưa có điểm nào.'}</table></div>`);
 }
 async function sign(kind){
   me=null;me=await api('/'+kind,{username:$('u').value,password:$('pw').value,fullName:$('fn').value,className:$('cl').value,teacherCode:$('tc').value});
@@ -85,9 +87,14 @@ async function results(i){
   const bins=[[0,5,'Dưới 5'],[5,6.5,'5 đến dưới 6,5'],[6.5,8,'6,5 đến dưới 8'],[8,11,'8 đến 10']].map(([a,b,t])=>[t,v.filter(x=>x>=a&&x<b).length]);
   show(`<button onclick="home()">← Quay lại</button><h2>${esc(list[i].title)}</h2><div class="stats"><div class="p">Lượt nộp<b>${n}</b></div><div class="p">Trung bình<b>${n?(v.reduce((a,b)=>a+b,0)/n).toFixed(2):0}</b></div><div class="p">Cao nhất<b>${n?Math.max(...v):0}</b></div></div>
   <div class="p"><h3>Phổ điểm</h3>${bins.map(([t,c])=>`${t}: ${c}<div class="bar" style="width:${n?c/n*100:0}%"></div>`).join('')}</div>
-  <div class="p tw"><button id="csv">Tải bảng điểm (Excel/CSV)</button><table>${r.map(x=>`<tr><td>${esc(x.name)}<td>${esc(x.className)}<td><b>${x.score}</b><td>${x.correctCount}/${x.totalCount}<td>${Math.round(x.durationSec/60)} phút`).join('')||'<tr><td>Chưa có ai nộp bài.'}</table></div>`);
+  <div class="p tw"><button id="csv">Tải bảng điểm (Excel/CSV)</button><table>${r.map(x=>`<tr><td>${esc(x.name)}<td>${esc(x.className)}<td><b>${x.score}</b>${x.essays?.length?`<button onclick="grade(${i},'${x._id}')">${x.pending?'Chấm tự luận':'Chấm lại'}</button>`:''}<td>${x.correctCount}/${x.totalCount}<td>${Math.round(x.durationSec/60)} phút`).join('')||'<tr><td>Chưa có ai nộp bài.'}</table></div>`);
   $('csv').onclick=()=>{const cell=c=>'"'+String(c??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[['Họ tên','Lớp','Điểm','Số câu đúng','Giây'],...r.map(x=>[x.name,x.className,x.score,x.correctCount,x.durationSec])].map(row=>row.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='bang-diem.csv';a.click()};
+}
+async function grade(i,sid){
+  const x=(await api(url(i)+'/results')).find(r=>r._id==sid);
+  show(`<button onclick="results(${i})">← Quay lại</button><h2>${esc(x.name)}</h2>`+x.essays.map(e=>`<div class="p"><b>${esc(e.q)}</b><p style="white-space:pre-wrap">${esc(e.text||'(bỏ trống)')}</p>Điểm (tối đa ${e.max})<input class="pt" type="number" step="0.25" min="0" max="${e.max}" value="${e.points??''}"></div>`).join('')+'<button class="m" id="ok">Lưu điểm</button>');
+  $('ok').onclick=async()=>{await api('/scores/'+sid+'/grade',{points:[...document.querySelectorAll('.pt')].map(p=>p.value)});results(i)};
 }
 const local=d=>d?new Date(new Date(d)-new Date(d).getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
 async function edit(i){
@@ -98,14 +105,17 @@ async function edit(i){
   <button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
   <textarea id="tx" rows="12" oninput="preview()" placeholder="Câu 1: Công thức của nước?&#10;*A. H2O&#10;B. CO2">${esc(text)}</textarea><button class="m" id="save">Đăng đề</button></div><div class="pane" id="pv"></div></div>`);
   $('save').onclick=async()=>{
-    if(!parsed.length||parsed.some(q=>q.answer<0||q.options.length<2))return alert('Sửa các câu báo đỏ trước khi đăng');
+    if(!parsed.length||!parsed.every(valid))return alert('Sửa các câu báo đỏ trước khi đăng');
     const iso=v=>v?new Date(v).toISOString():null;
     await api('/exams',{id:e.id,title:$('ti').value,subject:$('su').value,durationMinutes:$('du').value,startTime:iso($('st').value),endTime:iso($('en').value),questions:parsed});home();
   };
   preview();
 }
-function toText(qs){return qs.map((q,n)=>`Câu ${n+1}: ${q.q}\n`+q.options.map((o,j)=>(j==q.answer?'*':'')+'ABCDEF'[j]+'. '+o).join('\n')).join('\n\n')}
-function sample(){$('tx').value=toText([{q:'Công thức hóa học của nước là?',options:['H2O','CO2','NaCl','O2'],answer:0},{q:'pH của dung dịch trung tính ở 25°C là?',options:['1','5','7','14'],answer:2}]);preview()}
+const DEF={mc:.25,ds:1,short:.5,essay:1}, kind=q=>q.type||'mc';
+function toText(qs){return qs.map((q,n)=>`Câu ${n+1}: ${q.q}${q.points&&q.points!=DEF[kind(q)]&&!/điểm\)/i.test(q.q)?` (${q.points} điểm)`:''}\n`+(
+  kind(q)=='short'?'Trả lời: '+q.answer:kind(q)=='essay'?'Tự luận':q.options.map((o,j)=>kind(q)=='ds'?(q.answer[j]?'*':'')+'abcdef'[j]+') '+o:(j==q.answer?'*':'')+'ABCDEF'[j]+'. '+o).join('\n'))).join('\n\n')}
+const valid=q=>q.q&&(q.type=='essay'||(q.type=='short'?q.answer!=='':q.type=='ds'?q.options.length>1:q.options.length>1&&q.options[q.answer]!==undefined));
+function sample(){$('tx').value=toText([{type:'ds',q:'Xét các phát biểu về nước:',options:['Công thức là H2O','Nước là đơn chất'],answer:[true,false]},{type:'short',q:'Số nguyên tử H trong một phân tử nước?',answer:'2'},{type:'essay',q:'Giải thích vì sao nước đá nổi trên nước lỏng.'},{q:'Công thức hóa học của nước là?',options:['H2O','CO2','NaCl','O2'],answer:0},{q:'pH của dung dịch trung tính ở 25°C là?',options:['1','5','7','14'],answer:2}]);preview()}
 async function load(file){
   if(!file)return;const n=file.name.toLowerCase();let t='';
   try{
@@ -114,7 +124,7 @@ async function load(file){
       pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
       for(let p=1;p<=pdf.numPages;p++)for(const x of (await (await pdf.getPage(p)).getTextContent()).items)t+=x.str+(x.hasEOL?'\n':'');
-      t=t.replace(/\s+(?=Câu\s*\d+\s*[:.)])/g,'\n').replace(/\s+(?=\*?A[.)]\s)/g,'\n');
+      t=t.replace(/\s+(?=Câu\s*\d+\s*[:.)]|\*?[a-d]\)\s|Trả lời\s*:|Tự luận)/g,'\n').replace(/\s+(?=\*?A[.)]\s)/g,'\n');
     }else{
       t=await file.text();
       if(n.endsWith('.json')){const d=JSON.parse(t);t=toText(d.questions||d)}
@@ -127,36 +137,57 @@ async function load(file){
 function parse(t){
   const out=[];let q;
   for(let line of t.split('\n')){
-    line=line.trim();if(!line)continue;let m;
+    line=line.trim();if(!line||/^phần\s+[IV\d]/i.test(line))continue;let m;
     if(m=line.match(/^câu\s*\d+\s*[:.)]\s*(.*)/i))out.push(q={q:m[1],options:[],answer:-1});
-    else if(q&&(m=line.match(/^đáp án\s*[:.]?\s*([A-F])/i)))q.answer=m[1].toUpperCase().charCodeAt(0)-65;
-    else if(q&&/^\*?[A-F][.)]/.test(line))for(const p of line.split(/\s+(?=\*?[B-F][.)]\s)/)){if(p[0]=='*')q.answer=q.options.length;q.options.push(p.replace(/^\*?[A-F][.)]\s*/,''))}
-    else if(q)q.options.length?q.options[q.options.length-1]+=' '+line:q.q+=' '+line;
+    else if(!q)continue;
+    else if(m=line.match(/^đáp án\s*[:.]?\s*([A-F])\b/i))q.answer=m[1].toUpperCase().charCodeAt(0)-65;
+    else if(m=line.match(/^trả lời\s*:\s*(.*)/i)){q.type='short';q.answer=m[1].trim()}
+    else if(/^\(?tự luận\)?\.?$/i.test(line))q.type='essay';
+    else if(m=line.match(/^(\*?)[a-f]\)\s*(.*)/)){if(q.type!='ds'){q.type='ds';q.answer=[]}q.options.push(m[2]);q.answer.push(!!m[1])}
+    else if(/^\*?[A-F][.)]/.test(line))for(const p of line.split(/\s+(?=\*?[B-F][.)]\s)/)){if(p[0]=='*')q.answer=q.options.length;q.options.push(p.replace(/^\*?[A-F][.)]\s*/,''))}
+    else q.options.length?q.options[q.options.length-1]+=' '+line:q.q+=' '+line;
   }
+  for(const x of out){const m=x.q.match(/\(([\d.,]+)\s*điểm\)/i);x.points=m&&parseFloat(m[1].replace(',','.'))||DEF[kind(x)]}
   return out;
 }
-function preview(){
-  parsed=parse($('tx').value);const bad=parsed.filter(q=>!q.q||q.options.length<2||!q.options[q.answer]).length;
-  $('pv').innerHTML=`<div class="p"><h3>Xem trước: ${parsed.length} câu</h3><span class="${bad?'bad':''}">${bad?bad+' câu cần sửa':'Bấm vào lựa chọn để đổi đáp án đúng'}</span></div>`+parsed.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}<br>${q.options.map((o,j)=>`<button class="${j==q.answer?'m':''}" onclick="pick(${n},${j})">${'ABCDEF'[j]}. ${esc(o)}</button>`).join('')}${q.options[q.answer]?'':'<p class="bad">Chưa có đáp án</p>'}</div>`).join('');
+function preview(){parsed=parse($('tx').value);cards()}
+function status(){const bad=parsed.filter(q=>!valid(q)).length;$('st2').innerHTML=`${parsed.length} câu`+(bad?`, <span class="bad">${bad} câu cần sửa</span>`:'')}
+function cards(){
+  const y=$('pv').scrollTop, box=(n,key,v)=>`<textarea rows="2" onchange="setQ(${n},'${key}',this.value)">${esc(v)}</textarea>`;
+  $('pv').innerHTML=`<div class="p"><h3 id="st2"></h3>Sửa ngay trong ô. Bấm nút chữ cái để chọn đáp án đúng.</div>`+parsed.map((q,n)=>`<div class="p"><b>Câu ${n+1}</b> <button onclick="removeQ(${n})">Xóa câu</button>${box(n,'q',q.q)}${
+    q.type=='short'?'Đáp án'+box(n,'answer',q.answer):q.type=='essay'?'Tự luận, giáo viên chấm':q.options.map((o,j)=>{const on=q.type=='ds'?q.answer[j]:j==q.answer;return `<div style="display:flex;align-items:center;gap:6px"><button class="${on?'m':''}" onclick="pick(${n},${j})">${q.type=='ds'?'abcdef'[j]+(on?' Đúng':' Sai'):'ABCDEF'[j]}</button>${box(n,j,o)}</div>`}).join('')}</div>`).join('')+['mc:trắc nghiệm','ds:đúng/sai','short:trả lời ngắn','essay:tự luận'].map(x=>{const [k,t]=x.split(':');return `<button onclick="addQ('${k}')">+ Câu ${t}</button>`}).join('');
+  status();$('pv').scrollTop=y;
 }
-function pick(n,j){const y=$('pv').scrollTop;parsed[n].answer=j;$('tx').value=toText(parsed);preview();$('pv').scrollTop=y}
+const sync=()=>{$('tx').value=toText(parsed);status()};
+function setQ(n,key,v){const q=parsed[n];v=v.replace(/\s*\n\s*/g,' ').trim();typeof key=='number'?q.options[key]=v:q[key]=v;
+  if(key=='q'){const m=v.match(/\(([\d.,]+)\s*điểm\)/i);if(m)q.points=parseFloat(m[1].replace(',','.'))||q.points}sync()}
+function pick(n,j){const q=parsed[n];q.type=='ds'?q.answer[j]=!q.answer[j]:q.answer=j;sync();cards()}
+function removeQ(n){if(confirm('Xóa câu '+(n+1)+'?')){parsed.splice(n,1);sync();cards()}}
+function addQ(k){parsed.push({type:k=='mc'?undefined:k,q:'',options:k=='mc'||k=='ds'?['','','','']:[],answer:k=='ds'?[false,false,false,false]:k=='short'?'':-1,points:DEF[k]});sync();cards();$('pv').scrollTop=1e9}
 function share(i){const l=location.origin+'/?de='+list[i].id;navigator.clipboard.writeText(l).then(()=>alert('Đã chép link: '+l),()=>prompt('Link đề thi',l))}
 let cur=0;
-const mark=a=>document.querySelectorAll('.num').forEach((b,k)=>b.classList.toggle('done',a[k]!==undefined));
+const mark=a=>document.querySelectorAll('.num').forEach((b,k)=>b.classList.toggle('done',a[k]!==undefined&&a[k]!==''));
 function go(n){const q=document.querySelectorAll('.take>div:first-child>.p');cur=Math.max(0,Math.min(n,q.length-1));q.forEach((c,k)=>c.hidden=k!=cur);document.querySelectorAll('.num').forEach((b,k)=>b.classList.toggle('m',k==cur))}
+function field(q,n,a){
+  if(q.type=='short')return `<input data-n="${n}" placeholder="Nhập đáp án" value="${esc(a)}">`;
+  if(q.type=='essay')return `<textarea data-n="${n}" rows="8" placeholder="Viết bài làm">${esc(a)}</textarea>`;
+  if(q.type=='ds')return q.options.map((o,j)=>`<p>${'abcdef'[j]}) ${esc(o)}</p>`+[true,false].map(v=>`<label class="o"><input type="radio" name="q${n}_${j}" data-n="${n}" data-j="${j}" value="${+v}" ${a?.[j]===v?'checked':''}>${v?'Đúng':'Sai'}</label>`).join('')).join('');
+  return (q.options||[]).map((o,j)=>`<label class="o"><input type="radio" name="q${n}" data-n="${n}" value="${j}" ${a===j?'checked':''}>${'ABCDEF'[j]}. ${esc(o)}</label>`).join('');
+}
 async function start(i){
   if(!confirm('Mỗi đề chỉ nộp được một lần, đồng hồ chạy ngay khi bắt đầu. Làm bài?'))return;
   const e=await api(url(i)+'/start',{guest:me.guest}),key='bai-'+e.id+(me.guest?.id||me.user.fullName),ans=JSON.parse(localStorage.getItem(key)||'{}');
-  $('nav').innerHTML='';
-  show(`<div id="clock"></div><h2>${esc(e.title)}</h2><div class="take"><div>`+e.questions.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}${q.options.map((o,j)=>`<label class="o"><input type="radio" name="q${n}" value="${j}" ${ans[n]===j?'checked':''}>${'ABCDEF'[j]}. ${esc(o)}</label>`).join('')}</div>`).join('')+'<button onclick="go(cur-1)">Câu trước</button><button onclick="go(cur+1)">Câu tiếp</button></div><div class="p sheet"><h3>Phiếu trả lời</h3>'+e.questions.map((q,n)=>`<button class="num" onclick="go(${n})">${n+1}</button>`).join('')+'<button class="m" id="send">Nộp bài</button><button id="quit">Thoát</button></div></div>');
-  go(0);mark(ans);
-  $('app').onchange=ev=>{if(ev.target.type=='radio'){ans[ev.target.name.slice(1)]=+ev.target.value;localStorage.setItem(key,JSON.stringify(ans));mark(ans)}};
+  show(`<div id="clock"></div><h2>${esc(e.title)}</h2><div class="take"><div>`+e.questions.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}${field(q,n,ans[n])}</div>`).join('')+'<button onclick="go(cur-1)">Câu trước</button><button onclick="go(cur+1)">Câu tiếp</button></div><div class="p sheet"><h3>Phiếu trả lời</h3>'+e.questions.map((q,n)=>`<button class="num" onclick="go(${n})">${n+1}</button>`).join('')+'<button class="m" id="send">Nộp bài</button><button id="quit">Thoát</button></div></div>');
+  go(0);mark(ans);$('nav').innerHTML='';
+  $('app').oninput=ev=>{const t=ev.target,{n,j}=t.dataset;if(n===undefined)return;
+    if(j!==undefined)(ans[n]=ans[n]||[])[j]=t.value=='1';else if(t.type=='radio')ans[n]=+t.value;else ans[n]=t.value;
+    localStorage.setItem(key,JSON.stringify(ans));mark(ans)};
   let sent=false;const end=Date.now()+e.secondsLeft*1000;
   const submit=async()=>{if(sent)return;sent=true;clearInterval(timer);
-    try{const r=await api(url(i)+'/submit',{answers:ans,guest:me.guest});$('app').onchange=null;localStorage.removeItem(key);
-      show(`<div class="p"><div class="score">${r.score}</div><p>Đúng ${r.correct}/${r.total} câu${r.late?'. Nộp quá giờ nên không được tính điểm':''}</p><button onclick="home()">Về danh sách</button><button class="m" onclick="home().then(()=>board(list[${i}].id))">Xem xếp hạng</button></div>`);if(r.score>=8)party()}
+    try{const r=await api(url(i)+'/submit',{answers:ans,guest:me.guest});$('app').oninput=null;localStorage.removeItem(key);
+      show(`<div class="p"><div class="score">${r.score}</div><p>${r.pending?'Điểm tạm tính, phần tự luận đang chờ giáo viên chấm. ':''}Đúng ${r.correct}/${r.total} câu tự chấm${r.late?'. Nộp quá giờ nên không được tính điểm':''}</p><button onclick="home()">Về danh sách</button><button class="m" onclick="home().then(()=>board(list[${i}].id))">Xem xếp hạng</button></div>`);if(r.score>=8)party()}
     catch{sent=false}};
-  $('quit').onclick=()=>{if(confirm('Thoát ra? Đồng hồ vẫn chạy, quá giờ mới nộp sẽ không được tính điểm.')){$('app').onchange=null;home()}};
+  $('quit').onclick=()=>{if(confirm('Thoát ra? Đồng hồ vẫn chạy, quá giờ mới nộp sẽ không được tính điểm.')){$('app').oninput=null;home()}};
   $('send').onclick=()=>confirm(`Đã làm ${Object.keys(ans).length}/${e.questions.length} câu. Nộp bài?`)&&submit();
   const tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));$('clock').textContent=`Còn ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(!s)submit()};
   timer=setInterval(tick,1000);tick();
