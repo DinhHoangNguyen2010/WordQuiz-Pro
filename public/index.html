@@ -1,14 +1,24 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dán Đề</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-body{margin:0;font:16px/1.55 'Be Vietnam Pro',sans-serif;background:#e9eef6;color:#17233f}
-header,main{max-width:760px;margin:auto;padding:16px}header{display:flex;gap:8px;align-items:center}header b{flex:1;font-size:24px;font-weight:800;color:#1d3fa8}
-.p{background:#fff;border:1px solid #c5cfe2;border-left:4px double #d2384a;padding:16px;margin-bottom:12px}
-input,textarea,select{box-sizing:border-box;width:100%;font:inherit;padding:9px;margin:4px 0 10px;border:1px solid #aab6cf;border-radius:4px}
-button{font:600 14px 'Be Vietnam Pro',sans-serif;padding:8px 14px;margin:3px 3px 3px 0;border:1px solid #1d3fa8;border-radius:4px;background:#fff;color:#1d3fa8;cursor:pointer}
-button.m{background:#1d3fa8;color:#fff}label.o{display:block;padding:6px 0}label.o input{width:auto;margin-right:8px}
-.ok{color:#137a45;font-weight:600}.bad{color:#d2384a}.score{font-size:72px;font-weight:800;color:#d2384a}
-#clock{position:sticky;top:0;background:#1d3fa8;color:#fff;padding:8px 16px;font-weight:600}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #dde3ef;padding:6px}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 'Be Vietnam Pro',sans-serif;background:#f3f5fb;color:#1c2540}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px max(16px,calc(50% - 560px));background:#fff;box-shadow:0 1px 0 #dfe4f0}header b{flex:1;font-size:22px;font-weight:800;color:#2f55d4}
+main{max-width:1152px;margin:auto;padding:16px}h2,h3{margin:0 0 8px}
+.p{background:#fff;border:1px solid #e1e6f2;border-radius:12px;padding:16px;margin-bottom:12px}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;margin:4px 0 10px;border:1px solid #cdd4e6;border-radius:8px;background:#fff}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid #2f55d4}
+button{font:600 14px 'Be Vietnam Pro',sans-serif;padding:8px 14px;margin:3px;border:1px solid #cdd4e6;border-radius:8px;background:#fff;color:#2f55d4;cursor:pointer}
+button.m{background:#2f55d4;border-color:#2f55d4;color:#fff}
+.grid,.split,.take{display:grid;gap:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.grid .p{margin:0}
+.split{grid-template-columns:1fr 1fr;align-items:start}.pane{max-height:75vh;overflow:auto}
+.take{grid-template-columns:1fr 250px;align-items:start}.sheet{position:sticky;top:56px}.num{width:40px;padding:8px 0}button.done{background:#d9f2e3;color:#137a45}button.num.m{background:#2f55d4;color:#fff}
+label.o{display:block;padding:10px 12px;margin:8px 0;border:1px solid #e1e6f2;border-radius:8px;cursor:pointer}label.o:has(:checked){border-color:#2f55d4;background:#eaefff}label.o input{width:auto;margin:0 8px 0 0}
+.stats{display:flex;gap:12px}.stats .p{flex:1}.stats b{display:block;font-size:28px;color:#2f55d4}
+.bar{height:12px;background:#2f55d4;border-radius:6px}
+.bad{color:#c92a3e}.score{font-size:72px;font-weight:800;color:#2f55d4}
+#clock{position:sticky;top:0;z-index:2;background:#2f55d4;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;margin-bottom:12px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #e1e6f2;padding:8px}
+@media(max-width:760px){.split,.take{grid-template-columns:1fr}.sheet{position:static}}
 </style>
 <header><b>Dán Đề</b><span id="nav"></span></header><main id="app"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -45,26 +55,33 @@ async function sign(kind){
 async function home(){
   list=await api('/exams');const t=me.user.role=='teacher',now=Date.now(),f=d=>new Date(d).toLocaleString('vi-VN');
   $('nav').innerHTML=(t?'<button class="m" onclick="edit()">Đăng đề</button>':'')+'<button onclick="home()">Danh sách / Làm mới</button><button onclick="board()">Xếp hạng</button><button onclick="logout()">Thoát</button>';
-  show('<input placeholder="Tìm theo tên đề hoặc môn" id="find" oninput="filter()"><select id="status" onchange="filter()"><option value="">Tất cả đề</option><option value="open">Đang mở</option><option value="soon">Sắp mở</option><option value="over">Đã đóng</option></select>'+(list.map((e,i)=>{
+  show('<input placeholder="Tìm theo tên đề hoặc môn" id="find" oninput="filter()"><select id="status" onchange="filter()"><option value="">Tất cả đề</option><option value="open">Đang mở</option><option value="soon">Sắp mở</option><option value="over">Đã đóng</option></select><div class="grid">'+(list.map((e,i)=>{
     const soon=e.startTime&&new Date(e.startTime)>now, over=e.endTime&&new Date(e.endTime)<now;
     return `<div class="p" data-st="${soon?'soon':over?'over':'open'}" data-s="${esc((e.title+' '+e.subject).toLowerCase())}"><h3>${esc(e.title)}</h3><p>${esc(e.subject)}, ${e.count} câu, ${e.durationMinutes} phút. ${esc(e.createdBy)}<br>${soon?'Mở lúc '+f(e.startTime):over?'Đã đóng':e.endTime?'Đóng lúc '+f(e.endTime):'Đang mở'}</p>
-    ${soon||over?'':`<button class="m" onclick="start(${i})">Làm bài</button>`}${t&&e.mine?`<button onclick="results(${i})">Xem điểm</button><button onclick="edit(${i})">Sửa</button><button onclick="del(${i})">Xóa</button>`:''}</div>`}).join('')||'<div class="p">Chưa có đề nào.</div>'));
+    ${soon||over?'':`<button class="m" onclick="start(${i})">Làm bài</button>`}${t&&e.mine?`<button onclick="results(${i})">Xem điểm</button><button onclick="edit(${i})">Sửa</button><button onclick="share(${i})">Chép link</button><button onclick="del(${i})">Xóa</button>`:''}</div>`}).join('')||'<div class="p">Chưa có đề nào.</div>')+'</div>');
+  const de=new URLSearchParams(location.search).get('de'),k=list.findIndex(e=>e.id==de);
+  if(k>=0){const c=document.querySelectorAll('[data-s]');c.forEach((x,n)=>x.hidden=n!=k)}
 }
 function filter(){for(const c of document.querySelectorAll('[data-s]'))c.hidden=!c.dataset.s.includes($('find').value.toLowerCase())||($('status').value&&c.dataset.st!=$('status').value)}
 const url=i=>'/exams/'+encodeURIComponent(list[i].id);
 async function del(i){if(confirm('Xóa đề “'+list[i].title+'”?')){await api(url(i),null,'DELETE');home()}}
 async function results(i){
-  const r=await api(url(i)+'/results');
-  show(`<div class="p"><h2>${esc(list[i].title)}</h2><table>${r.map(s=>`<tr><td>${esc(s.name)}<td>${esc(s.className)}<td><b>${s.score}</b><td>${s.correctCount}/${s.totalCount}<td>${Math.round(s.durationSec/60)} phút`).join('')||'<tr><td>Chưa có ai nộp bài.'}</table></div>`);
+  const r=await api(url(i)+'/results'),v=r.map(x=>x.score),n=v.length;
+  const bins=[[0,5,'Dưới 5'],[5,6.5,'5 đến dưới 6,5'],[6.5,8,'6,5 đến dưới 8'],[8,11,'8 đến 10']].map(([a,b,t])=>[t,v.filter(x=>x>=a&&x<b).length]);
+  show(`<h2>${esc(list[i].title)}</h2><div class="stats"><div class="p">Lượt nộp<b>${n}</b></div><div class="p">Trung bình<b>${n?(v.reduce((a,b)=>a+b,0)/n).toFixed(2):0}</b></div><div class="p">Cao nhất<b>${n?Math.max(...v):0}</b></div></div>
+  <div class="p"><h3>Phổ điểm</h3>${bins.map(([t,c])=>`${t}: ${c}<div class="bar" style="width:${n?c/n*100:0}%"></div>`).join('')}</div>
+  <div class="p tw"><button id="csv">Tải bảng điểm (Excel/CSV)</button><table>${r.map(x=>`<tr><td>${esc(x.name)}<td>${esc(x.className)}<td><b>${x.score}</b><td>${x.correctCount}/${x.totalCount}<td>${Math.round(x.durationSec/60)} phút`).join('')||'<tr><td>Chưa có ai nộp bài.'}</table></div>`);
+  $('csv').onclick=()=>{const cell=c=>'"'+String(c??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[['Họ tên','Lớp','Điểm','Số câu đúng','Giây'],...r.map(x=>[x.name,x.className,x.score,x.correctCount,x.durationSec])].map(row=>row.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='bang-diem.csv';a.click()};
 }
 const local=d=>d?new Date(new Date(d)-new Date(d).getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
 async function edit(i){
   const e=i==null?{questions:[],durationMinutes:45}:await api(url(i));
   const text=toText(e.questions);
-  show(`<div class="p"><h2>${e.id?'Sửa đề':'Đăng đề mới'}</h2><input id="ti" placeholder="Tên đề" value="${esc(e.title)}"><input id="su" placeholder="Môn, lớp" value="${esc(e.subject)}">
+  show(`<div class="split"><div class="p"><h2>${e.id?'Sửa đề':'Đăng đề mới'}</h2><input id="ti" placeholder="Tên đề" value="${esc(e.title)}"><input id="su" placeholder="Môn, lớp" value="${esc(e.subject)}">
   Thời gian làm bài (phút)<input id="du" type="number" min="1" value="${e.durationMinutes}">Giờ mở (bỏ trống: mở ngay)<input id="st" type="datetime-local" value="${local(e.startTime)}">Giờ đóng (bỏ trống: không đóng)<input id="en" type="datetime-local" value="${local(e.endTime)}">
   <button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
-  <textarea id="tx" rows="12" oninput="preview()" placeholder="Câu 1: Công thức của nước?&#10;*A. H2O&#10;B. CO2">${esc(text)}</textarea><div id="pv"></div><button class="m" id="save">Đăng đề</button></div>`);
+  <textarea id="tx" rows="12" oninput="preview()" placeholder="Câu 1: Công thức của nước?&#10;*A. H2O&#10;B. CO2">${esc(text)}</textarea><button class="m" id="save">Đăng đề</button></div><div class="pane" id="pv"></div></div>`);
   $('save').onclick=async()=>{
     if(!parsed.length||parsed.some(q=>q.answer<0||q.options.length<2))return alert('Sửa các câu báo đỏ trước khi đăng');
     const iso=v=>v?new Date(v).toISOString():null;
@@ -104,19 +121,21 @@ function parse(t){
   return out;
 }
 function preview(){
-  parsed=parse($('tx').value);
-  $('pv').innerHTML=`<p>Nhận được ${parsed.length} câu</p>`+parsed.map((q,n)=>{const ok=q.q&&q.options.length>1&&q.options[q.answer]!==undefined;
-    return `<p class="${ok?'ok':'bad'}">Câu ${n+1}: ${ok?'đáp án '+'ABCDEF'[q.answer]:'thiếu nội dung, lựa chọn hoặc đáp án'}</p>`}).join('');
+  parsed=parse($('tx').value);const bad=parsed.filter(q=>!q.q||q.options.length<2||!q.options[q.answer]).length;
+  $('pv').innerHTML=`<div class="p"><h3>Xem trước: ${parsed.length} câu</h3><span class="${bad?'bad':''}">${bad?bad+' câu cần sửa':'Bấm vào lựa chọn để đổi đáp án đúng'}</span></div>`+parsed.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}<br>${q.options.map((o,j)=>`<button class="${j==q.answer?'m':''}" onclick="pick(${n},${j})">${'ABCDEF'[j]}. ${esc(o)}</button>`).join('')}${q.options[q.answer]?'':'<p class="bad">Chưa có đáp án</p>'}</div>`).join('');
 }
+function pick(n,j){const y=$('pv').scrollTop;parsed[n].answer=j;$('tx').value=toText(parsed);preview();$('pv').scrollTop=y}
+function share(i){const l=location.origin+'/?de='+list[i].id;navigator.clipboard.writeText(l).then(()=>alert('Đã chép link: '+l),()=>prompt('Link đề thi',l))}
 let cur=0;
-function go(n){const q=document.querySelectorAll('#app .p');cur=Math.max(0,Math.min(n,q.length-1));q.forEach((c,k)=>c.hidden=k!=cur);document.querySelectorAll('.num').forEach((b,k)=>b.classList.toggle('m',k==cur))}
+const mark=a=>document.querySelectorAll('.num').forEach((b,k)=>b.classList.toggle('done',a[k]!==undefined));
+function go(n){const q=document.querySelectorAll('.take>div:first-child>.p');cur=Math.max(0,Math.min(n,q.length-1));q.forEach((c,k)=>c.hidden=k!=cur);document.querySelectorAll('.num').forEach((b,k)=>b.classList.toggle('m',k==cur))}
 async function start(i){
   if(!confirm('Mỗi đề chỉ nộp được một lần, đồng hồ chạy ngay khi bắt đầu. Làm bài?'))return;
   const e=await api(url(i)+'/start',{guest:me.guest}),key='bai-'+e.id+(me.guest?.id||me.user.fullName),ans=JSON.parse(localStorage.getItem(key)||'{}');
   $('nav').innerHTML='';
-  show(`<div id="clock"></div><h2>${esc(e.title)}</h2>`+e.questions.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}${q.options.map((o,j)=>`<label class="o"><input type="radio" name="q${n}" value="${j}" ${ans[n]===j?'checked':''}>${'ABCDEF'[j]}. ${esc(o)}</label>`).join('')}</div>`).join('')+'<button onclick="go(cur-1)">Câu trước</button><button onclick="go(cur+1)">Câu tiếp</button><button class="m" id="send">Nộp bài</button><div>'+e.questions.map((q,n)=>`<button class="num" onclick="go(${n})">${n+1}</button>`).join('')+'</div>');
-  go(0);
-  $('app').onchange=ev=>{if(ev.target.type=='radio'){ans[ev.target.name.slice(1)]=+ev.target.value;localStorage.setItem(key,JSON.stringify(ans))}};
+  show(`<div id="clock"></div><h2>${esc(e.title)}</h2><div class="take"><div>`+e.questions.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}${q.options.map((o,j)=>`<label class="o"><input type="radio" name="q${n}" value="${j}" ${ans[n]===j?'checked':''}>${'ABCDEF'[j]}. ${esc(o)}</label>`).join('')}</div>`).join('')+'<button onclick="go(cur-1)">Câu trước</button><button onclick="go(cur+1)">Câu tiếp</button></div><div class="p sheet"><h3>Phiếu trả lời</h3>'+e.questions.map((q,n)=>`<button class="num" onclick="go(${n})">${n+1}</button>`).join('')+'<button class="m" id="send">Nộp bài</button></div></div>');
+  go(0);mark(ans);
+  $('app').onchange=ev=>{if(ev.target.type=='radio'){ans[ev.target.name.slice(1)]=+ev.target.value;localStorage.setItem(key,JSON.stringify(ans));mark(ans)}};
   let sent=false;const end=Date.now()+e.secondsLeft*1000;
   const submit=async()=>{if(sent)return;sent=true;clearInterval(timer);
     try{const r=await api(url(i)+'/submit',{answers:ans,guest:me.guest});$('app').onchange=null;localStorage.removeItem(key);
