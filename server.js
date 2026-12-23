@@ -7,13 +7,14 @@ const JWT_SECRET = process.env.JWT_SECRET || crypto.createHash('sha256').update(
 if (!TEACHER_CODE) console.warn('Chưa đặt TEACHER_CODE: tạm khóa đăng ký giáo viên mới');
 const S = (name, def, opt) => mongoose.model(name, new mongoose.Schema(def, { timestamps: true, ...opt }));
 const User = S('User', { username: { type: String, unique: true }, passwordHash: String, fullName: String, className: String, role: String });
-const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean, shuffle: Boolean });
+const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean, shuffle: Boolean, code: String });
 const Score = S('Score', { userId: String, name: String, className: String, role: String, quizId: String, quizTitle: String, score: Number, correctCount: Number, totalCount: Number, durationSec: Number, essays: Array, earned: Number, max: Number, pending: Boolean });
 const attemptSchema = new mongoose.Schema({ userId: String, quizId: String, startedAt: Date, done: Boolean, checked: Object });
 attemptSchema.index({ userId: 1, quizId: 1 }, { unique: true });
 const Attempt = mongoose.model('Attempt', attemptSchema);
 
 const app = express();
+app.set('trust proxy', 1); // Render đứng sau proxy, cần để lấy đúng IP người dùng
 app.use(express.json({ limit: '2mb' }));
 // Web chỉ dùng index.html ở thư mục gốc
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
@@ -63,12 +64,24 @@ route('post', '/login', null, async ({ body: b }) => {
   return session(u);
 });
 const mine = (e, u) => e.owner ? e.owner === u.id : e.createdBy === u.fullName;
+// Chặn dò mã phòng: mỗi IP được nhập sai tối đa 30 lần trong 5 phút cho mỗi đề
+const wrong = new Map();
+const checkCode = (e, req) => {
+  if (!e.code || (req.user.role === 'teacher' && mine(e, req.user))) return;
+  const key = req.ip + '|' + e.id, now = Date.now();
+  let w = wrong.get(key);
+  if (!w || w.until < now) w = { n: 0, until: now + 5 * 60000 };
+  if (w.n >= 30) fail(429, 'Nhập sai mã quá nhiều lần, hãy thử lại sau 5 phút');
+  if (String(req.body?.code || '').trim().toLowerCase() === e.code.toLowerCase()) return;
+  w.n++; wrong.set(key, w);
+  fail(403, 'Mã phòng không đúng');
+};
 const findExam = async id => (await Exam.findOne({ id: String(id) })) || fail(404, 'Không tìm thấy đề');
 const ownExam = async req => { const e = await findExam(req.params.id); if (!mine(e, req.user)) fail(403, 'Đây là đề của giáo viên khác'); return e; };
 
 route('get', '/exams', null, async req => { const user = await optional(req); return (await Exam.find().sort({ createdAt: -1 })).map(e => ({
   id: e.id, title: e.title, subject: e.subject, startTime: e.startTime, endTime: e.endTime,
-  durationMinutes: e.durationMinutes, count: e.questions.length, createdBy: e.createdBy, mine: !!user && mine(e, user) })); });
+  durationMinutes: e.durationMinutes, count: e.questions.length, createdBy: e.createdBy, locked: !!e.code, mine: !!user && mine(e, user) })); });
 route('get', '/scores', null, async req => {
   const u = await optional(req), g = String(req.query.guest || ''), me = u ? u.id : 'guest:' + g, quizId = String(req.query.quizId || '');
   const all = await Score.find({ quizId }, '-essays').sort({ score: -1, durationSec: 1, createdAt: 1 });
@@ -85,7 +98,7 @@ route('post', '/exams', 'teacher', async ({ body: b, user }) => {
   const old = b.id && await findExam(b.id);
   if (old && !mine(old, user)) fail(403, 'Đây là đề của giáo viên khác');
   const e = old || new Exam({ id: 'DE' + crypto.randomBytes(3).toString('hex').toUpperCase() });
-  e.set({ title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, instant: !!b.instant, shuffle: !!b.shuffle, createdBy: user.fullName, owner: user.id });
+  e.set({ title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, code: String(b.code || '').trim().slice(0, 20), instant: !!b.instant, shuffle: !!b.shuffle, createdBy: user.fullName, owner: user.id });
   await e.save(); return { id: e.id };
 });
 route('delete', '/exams/:id', 'teacher', async req => { await (await ownExam(req)).deleteOne(); return {}; });
@@ -95,10 +108,11 @@ route('delete', '/exams/:id/results', 'teacher', async req => {
   const { id } = await ownExam(req);
   await Score.deleteMany({ quizId: id }); await Attempt.deleteMany({ quizId: id }); return {};
 });
-route('post', '/exams/:id/start', 'guest', async ({ params, user }) => {
-  const e = await findExam(params.id), now = Date.now();
+route('post', '/exams/:id/start', 'guest', async req => {
+  const { params, user } = req, e = await findExam(params.id), now = Date.now();
   if (e.startTime > now) fail(403, 'Đề chưa mở');
   if (e.endTime && e.endTime < now) fail(403, 'Đề đã đóng');
+  checkCode(e, req);
   // Đã nộp hoặc đã quá giờ thì mở lượt làm mới
   await Attempt.updateOne({ userId: user.id, quizId: e.id, $or: [{ done: true }, { startedAt: { $lt: new Date(now - e.durationMinutes * 60000 - 30000) } }] }, { startedAt: new Date(), done: false, checked: {} });
   const a = await Attempt.findOneAndUpdate({ userId: user.id, quizId: e.id }, { $setOnInsert: { startedAt: new Date(), done: false } }, { upsert: true, new: true });

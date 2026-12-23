@@ -35,7 +35,7 @@ td{border-color:var(--line)}.bar{background:var(--hi)}#clock{background:var(--hi
 .hero{text-align:center;padding:28px 0}.hero h1{font-size:clamp(34px,7vw,66px);line-height:1.15;margin:0;color:var(--hi)}
 .login{max-width:460px;margin:auto}.score{font-size:120px;text-align:center}
 </style>
-<canvas id="fx"></canvas><header><b>🏮 Dán Đề</b><button id="mode"></button><span id="nav"></span></header><main id="app"></main>
+<canvas id="fx"></canvas><header><b>🏮 Dán Đề <small style="font-size:12px">bản 11</small></b><button id="mode"></button><span id="nav"></span></header><main id="app"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <script>
@@ -86,7 +86,7 @@ async function home(){
   $('nav').innerHTML=(t?'<button class="m" onclick="edit()">Đăng đề</button>':'')+'<button onclick="home()">Danh sách / Làm mới</button><button onclick="logout()">Thoát</button>';
   show('<input placeholder="Tìm theo tên đề hoặc môn" id="find" oninput="filter()"><select id="status" onchange="filter()"><option value="">Tất cả đề</option><option value="open">Đang mở</option><option value="soon">Sắp mở</option><option value="over">Đã đóng</option></select><div class="grid">'+(list.map((e,i)=>{
     const soon=e.startTime&&new Date(e.startTime)>now, over=e.endTime&&new Date(e.endTime)<now;
-    return `<div class="p" data-st="${soon?'soon':over?'over':'open'}" data-s="${esc((e.title+' '+e.subject).toLowerCase())}"><h3>${esc(e.title)}</h3><p>${esc(e.subject)}, ${e.count} câu, ${e.durationMinutes} phút. ${esc(e.createdBy)}<br>${soon?'Mở lúc '+f(e.startTime):over?'Đã đóng':e.endTime?'Đóng lúc '+f(e.endTime):'Đang mở'}</p>
+    return `<div class="p" data-st="${soon?'soon':over?'over':'open'}" data-s="${esc((e.title+' '+e.subject).toLowerCase())}"><h3>${esc(e.title)}</h3><p>${esc(e.subject)}, ${e.count} câu, ${e.durationMinutes} phút. ${esc(e.createdBy)}${e.locked?'<br>🔒 Cần mã phòng':''}<br>${soon?'Mở lúc '+f(e.startTime):over?'Đã đóng':e.endTime?'Đóng lúc '+f(e.endTime):'Đang mở'}</p>
     ${soon||over?'':`<button class="m" onclick="start(${i})">Làm bài</button>`}<button onclick="board(list[${i}].id)">Kết quả của tôi</button>${t&&e.mine?`<button onclick="results(${i})">Xem điểm</button><button onclick="edit(${i})">Sửa</button><button onclick="share(${i})">Chép link</button><button onclick="reset(${i})">Xóa hết điểm</button><button onclick="del(${i})">Xóa đề</button>`:''}</div>`}).join('')||'<div class="p">Chưa có đề nào.</div>')+'</div>');
   const de=new URLSearchParams(location.search).get('de'),k=list.findIndex(e=>e.id==de);
   if(k>=0){const c=document.querySelectorAll('[data-s]');c.forEach((x,n)=>x.hidden=n!=k)}
@@ -113,13 +113,14 @@ async function edit(i){
   const e=i==null?{questions:[],durationMinutes:45}:await api(url(i));
   const text=toText(e.questions);
   show(`<button onclick="confirm('Thoát mà không lưu thay đổi?')&&home()">← Quay lại</button><div class="split"><div class="p"><h2>${e.id?'Sửa đề':'Đăng đề mới'}</h2><input id="ti" placeholder="Tên đề" value="${esc(e.title)}"><input id="su" placeholder="Môn, lớp" value="${esc(e.subject)}">
+  Mã phòng (bỏ trống: ai cũng vào được)<input id="co" maxlength="20" autocomplete="off" placeholder="Ví dụ: LOP12A" value="${esc(e.code)}">
   Thời gian làm bài (phút)<input id="du" type="number" min="1" value="${e.durationMinutes}">Giờ mở (bỏ trống: mở ngay)<input id="st" type="datetime-local" value="${local(e.startTime)}">Giờ đóng (bỏ trống: không đóng)<input id="en" type="datetime-local" value="${local(e.endTime)}">
   <label class="o"><input type="checkbox" id="ins" ${e.instant?'checked':''}>Hiện đáp án sau mỗi câu (chế độ ôn tập)</label><label class="o"><input type="checkbox" id="shf" ${e.shuffle?'checked':''}>Trộn câu hỏi và đáp án (mỗi lượt làm một thứ tự khác)</label><button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
   <textarea id="tx" rows="12" oninput="preview()" placeholder="Câu 1: Công thức của nước?&#10;*A. H2O&#10;B. CO2">${esc(text)}</textarea><button class="m" id="save">Đăng đề</button></div><div class="pane" id="pv"></div></div>`);
   $('save').onclick=async()=>{
     if(!parsed.length||!parsed.every(valid))return alert('Sửa các câu báo đỏ trước khi đăng');
     const iso=v=>v?new Date(v).toISOString():null;
-    await api('/exams',{id:e.id,title:$('ti').value,subject:$('su').value,durationMinutes:$('du').value,startTime:iso($('st').value),endTime:iso($('en').value),instant:$('ins').checked,shuffle:$('shf').checked,questions:parsed});home();
+    await api('/exams',{id:e.id,title:$('ti').value,subject:$('su').value,code:$('co').value,durationMinutes:$('du').value,startTime:iso($('st').value),endTime:iso($('en').value),instant:$('ins').checked,shuffle:$('shf').checked,questions:parsed});home();
   };
   preview();
 }
@@ -211,8 +212,12 @@ function practice(i,e,ans,opts){
   });
 }
 async function start(i){
-  if(!confirm('Đồng hồ chạy ngay khi bắt đầu. Làm bài?'))return;
-  const e=await api(url(i)+'/start',{guest:me.guest}),key='bai-'+e.id+(me.guest?.id||me.user.fullName),ans=JSON.parse(localStorage.getItem(key)||'{}');
+  let code='';
+  if(list[i].locked&&!list[i].mine){
+    code=prompt('Nhập mã phòng. Đúng mã thì đồng hồ chạy ngay.');
+    if(!code?.trim())return;
+  }else if(!confirm('Đồng hồ chạy ngay khi bắt đầu. Làm bài?'))return;
+  const e=await api(url(i)+'/start',{guest:me.guest,code}),key='bai-'+e.id+(me.guest?.id||me.user.fullName),ans=JSON.parse(localStorage.getItem(key)||'{}');
   // Trộn theo mã của lượt làm: tải lại trang vẫn giữ nguyên thứ tự. Chỉ trộn câu trong cùng một dạng.
   let h=[...String(e.seed)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
   const rnd=()=>(h=(Math.imul(h,1664525)+1013904223)>>>0)/4294967296;
