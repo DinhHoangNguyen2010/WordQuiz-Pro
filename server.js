@@ -75,7 +75,7 @@ route('get', '/scores', null, async req => {
   const all = await Score.find({ quizId }, '-essays').sort({ score: -1, durationSec: 1, createdAt: 1 });
   const view = r => ({ name: r.name, className: r.className, score: r.score, correct: r.correctCount, total: r.totalCount, durationSec: r.durationSec, pending: r.pending, at: r.createdAt, me: r.userId === me });
   const seen = new Set(), best = all.filter(r => !seen.has(r.userId) && seen.add(r.userId)).map((r, i) => ({ rank: i + 1, ...view(r) }));
-  return { top: best.filter(r => r.rank <= 50 || r.me), mine: all.filter(r => r.userId === me).sort((a, b) => b.createdAt - a.createdAt).map(view) };
+  return { people: best.length, top: best.filter(r => r.rank <= 50 || r.me), mine: all.filter(r => r.userId === me).sort((a, b) => b.createdAt - a.createdAt).map(view) };
 });
 route('get', '/exams/:id', 'teacher', ownExam);
 route('post', '/exams', 'teacher', async ({ body: b, user }) => {
@@ -92,6 +92,10 @@ route('post', '/exams', 'teacher', async ({ body: b, user }) => {
 route('delete', '/exams/:id', 'teacher', async req => { await (await ownExam(req)).deleteOne(); return {}; });
 route('get', '/exams/:id/results', 'teacher', async req => Score.find({ quizId: (await ownExam(req)).id }).sort({ score: -1, durationSec: 1 }));
 
+route('delete', '/exams/:id/results', 'teacher', async req => {
+  const { id } = await ownExam(req);
+  await Score.deleteMany({ quizId: id }); await Attempt.deleteMany({ quizId: id }); return {};
+});
 route('post', '/exams/:id/start', 'guest', async ({ params, user }) => {
   const e = await findExam(params.id), now = Date.now();
   if (e.startTime > now) fail(403, 'Đề chưa mở');
