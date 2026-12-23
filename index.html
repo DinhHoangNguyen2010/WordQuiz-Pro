@@ -61,12 +61,21 @@ function guest(){
   me={user:{fullName:$('gn').value.trim(),role:'guest'},guest:{id:Math.random().toString(36).slice(2,12),name:$('gn').value.trim(),className:$('gc').value}};
   localStorage.setItem('me',JSON.stringify(me));home();
 }
-async function board(id,tab='top'){
+async function board(id){
   const r=await api('/scores?quizId='+encodeURIComponent(id)+(me.guest?'&guest='+me.guest.id:'')),ex=list.find(e=>e.id==id);
+  const m=r.mine,n=m.length,v=m.map(x=>x.score),best=n?Math.max(...v):0,avg=n?v.reduce((a,b)=>a+b,0)/n:0,my=r.top.find(x=>x.me);
+  const level=best>=8?'Giỏi':best>=6.5?'Khá':best>=5?'Đạt':'Cần cố gắng thêm';
+  const diff=n>1?+(v[0]-v[n-1]).toFixed(2):0,trend=n<2?'':`Lần gần nhất ${diff>0?'tăng '+diff+' điểm':diff<0?'giảm '+-diff+' điểm':'bằng điểm'} so với lần đầu.`;
   const score=s=>`<b>${s.score}</b>${s.pending?'<br><small>chờ chấm</small>':''}`;
-  const rows=tab=='top'?r.top.map(s=>`<tr class="${s.me?'me':''}"><td>${s.rank}<td>${esc(s.name)}${s.me?' (bạn)':''}<br><small>${esc(s.className)}</small><td>${score(s)}<td>${s.durationSec}s`)
-    :r.mine.map((s,n)=>`<tr><td>Lần ${r.mine.length-n}<td><small>${new Date(s.at).toLocaleString('vi-VN')}</small><td>${score(s)}<td>${s.correct}/${s.total} đúng, ${s.durationSec}s`);
-  show(`<button onclick="home()">← Quay lại</button><div class="p"><h2>${esc(ex?.title)}</h2><button class="${tab=='top'?'m':''}" onclick="board('${esc(id)}')">Bảng xếp hạng</button><button class="${tab=='mine'?'m':''}" onclick="board('${esc(id)}','mine')">Kết quả của tôi</button><div class="tw"><table>${rows.join('')||'<tr><td>Chưa có bài nộp nào.'}</table></div></div>`);
+  const summary=n?`<div class="stats"><div class="p">Số lần làm<b>${n}</b></div><div class="p">Cao nhất<b>${best}</b></div><div class="p">Trung bình<b>${avg.toFixed(2)}</b></div><div class="p">Thứ hạng<b>${my?my.rank+'/'+r.people:'-'}</b></div></div>
+    <div class="p">Đánh giá: <b>${level}</b>. ${trend}</div>`:'<div class="p">Bạn chưa làm đề này.</div>';
+  show(`<button onclick="home()">← Quay lại</button><h2>${esc(ex?.title)}</h2>${summary}
+    <div class="p tw"><h3>Bảng xếp hạng</h3><small>Mỗi người chỉ tính kết quả cao nhất</small><table>${r.top.map(s=>`<tr class="${s.me?'me':''}"><td>${s.rank}<td>${esc(s.name)}${s.me?' (bạn)':''}<br><small>${esc(s.className)}</small><td>${score(s)}<td>${s.durationSec}s`).join('')||'<tr><td>Chưa có ai nộp bài.'}</table></div>
+    ${n?`<div class="p tw"><h3>Các lần làm của tôi</h3><table>${m.map((s,k)=>`<tr><td>Lần ${n-k}<td><small>${new Date(s.at).toLocaleString('vi-VN')}</small><td>${score(s)}<td>${s.correct}/${s.total} đúng, ${s.durationSec}s`).join('')}</table></div>`:''}`);
+}
+async function reset(i){
+  if(!confirm('Xóa TẤT CẢ điểm và bảng xếp hạng của đề “'+list[i].title+'”? Không khôi phục được.'))return;
+  await api(url(i)+'/results',null,'DELETE');alert('Đã xóa điểm của đề này');home();
 }
 async function sign(kind){
   me=null;me=await api('/'+kind,{username:$('u').value,password:$('pw').value,fullName:$('fn').value,className:$('cl').value,teacherCode:$('tc').value});
@@ -78,7 +87,7 @@ async function home(){
   show('<input placeholder="Tìm theo tên đề hoặc môn" id="find" oninput="filter()"><select id="status" onchange="filter()"><option value="">Tất cả đề</option><option value="open">Đang mở</option><option value="soon">Sắp mở</option><option value="over">Đã đóng</option></select><div class="grid">'+(list.map((e,i)=>{
     const soon=e.startTime&&new Date(e.startTime)>now, over=e.endTime&&new Date(e.endTime)<now;
     return `<div class="p" data-st="${soon?'soon':over?'over':'open'}" data-s="${esc((e.title+' '+e.subject).toLowerCase())}"><h3>${esc(e.title)}</h3><p>${esc(e.subject)}, ${e.count} câu, ${e.durationMinutes} phút. ${esc(e.createdBy)}<br>${soon?'Mở lúc '+f(e.startTime):over?'Đã đóng':e.endTime?'Đóng lúc '+f(e.endTime):'Đang mở'}</p>
-    ${soon||over?'':`<button class="m" onclick="start(${i})">Làm bài</button>`}<button onclick="board(list[${i}].id)">Xếp hạng</button><button onclick="board(list[${i}].id,'mine')">Kết quả của tôi</button>${t&&e.mine?`<button onclick="results(${i})">Xem điểm</button><button onclick="edit(${i})">Sửa</button><button onclick="share(${i})">Chép link</button><button onclick="del(${i})">Xóa</button>`:''}</div>`}).join('')||'<div class="p">Chưa có đề nào.</div>')+'</div>');
+    ${soon||over?'':`<button class="m" onclick="start(${i})">Làm bài</button>`}<button onclick="board(list[${i}].id)">Kết quả của tôi</button>${t&&e.mine?`<button onclick="results(${i})">Xem điểm</button><button onclick="edit(${i})">Sửa</button><button onclick="share(${i})">Chép link</button><button onclick="reset(${i})">Xóa hết điểm</button><button onclick="del(${i})">Xóa đề</button>`:''}</div>`}).join('')||'<div class="p">Chưa có đề nào.</div>')+'</div>');
   const de=new URLSearchParams(location.search).get('de'),k=list.findIndex(e=>e.id==de);
   if(k>=0){const c=document.querySelectorAll('[data-s]');c.forEach((x,n)=>x.hidden=n!=k)}
 }
@@ -105,12 +114,12 @@ async function edit(i){
   const text=toText(e.questions);
   show(`<button onclick="confirm('Thoát mà không lưu thay đổi?')&&home()">← Quay lại</button><div class="split"><div class="p"><h2>${e.id?'Sửa đề':'Đăng đề mới'}</h2><input id="ti" placeholder="Tên đề" value="${esc(e.title)}"><input id="su" placeholder="Môn, lớp" value="${esc(e.subject)}">
   Thời gian làm bài (phút)<input id="du" type="number" min="1" value="${e.durationMinutes}">Giờ mở (bỏ trống: mở ngay)<input id="st" type="datetime-local" value="${local(e.startTime)}">Giờ đóng (bỏ trống: không đóng)<input id="en" type="datetime-local" value="${local(e.endTime)}">
-  <label class="o"><input type="checkbox" id="ins" ${e.instant?'checked':''}>Hiện đáp án sau mỗi câu (chế độ ôn tập)</label><button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
+  <label class="o"><input type="checkbox" id="ins" ${e.instant?'checked':''}>Hiện đáp án sau mỗi câu (chế độ ôn tập)</label><label class="o"><input type="checkbox" id="shf" ${e.shuffle?'checked':''}>Trộn câu hỏi và đáp án (mỗi lượt làm một thứ tự khác)</label><button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
   <textarea id="tx" rows="12" oninput="preview()" placeholder="Câu 1: Công thức của nước?&#10;*A. H2O&#10;B. CO2">${esc(text)}</textarea><button class="m" id="save">Đăng đề</button></div><div class="pane" id="pv"></div></div>`);
   $('save').onclick=async()=>{
     if(!parsed.length||!parsed.every(valid))return alert('Sửa các câu báo đỏ trước khi đăng');
     const iso=v=>v?new Date(v).toISOString():null;
-    await api('/exams',{id:e.id,title:$('ti').value,subject:$('su').value,durationMinutes:$('du').value,startTime:iso($('st').value),endTime:iso($('en').value),instant:$('ins').checked,questions:parsed});home();
+    await api('/exams',{id:e.id,title:$('ti').value,subject:$('su').value,durationMinutes:$('du').value,startTime:iso($('st').value),endTime:iso($('en').value),instant:$('ins').checked,shuffle:$('shf').checked,questions:parsed});home();
   };
   preview();
 }
@@ -169,16 +178,18 @@ function removeQ(n){if(confirm('Xóa câu '+(n+1)+'?')){parsed.splice(n,1);sync(
 function addQ(k){parsed.push({type:k=='mc'?undefined:k,q:'',options:k=='mc'||k=='ds'?['','','','']:[],answer:k=='ds'?[false,false,false,false]:k=='short'?'':-1,points:DEF[k]});sync();cards();$('pv').scrollTop=1e9}
 function share(i){const l=location.origin+'/?de='+list[i].id;navigator.clipboard.writeText(l).then(()=>alert('Đã chép link: '+l),()=>prompt('Link đề thi',l))}
 let cur=0;
-const mark=a=>document.querySelectorAll('.num').forEach((b,k)=>b.classList.toggle('done',a[k]!==undefined&&a[k]!==''));
+let order=[];
+const mark=a=>document.querySelectorAll('.num').forEach((b,k)=>b.classList.toggle('done',a[order[k]]!==undefined&&a[order[k]]!==''));
 function go(n){const q=document.querySelectorAll('.take>div:first-child>.p');cur=Math.max(0,Math.min(n,q.length-1));q.forEach((c,k)=>c.hidden=k!=cur);document.querySelectorAll('.num').forEach((b,k)=>b.classList.toggle('m',k==cur))}
-function field(q,n,a){
+function field(q,n,a,oo){
   if(q.type=='short')return `<input data-n="${n}" placeholder="Nhập đáp án" value="${esc(a)}">`;
   if(q.type=='essay')return `<textarea data-n="${n}" rows="8" placeholder="Viết bài làm">${esc(a)}</textarea>`;
-  if(q.type=='ds')return q.options.map((o,j)=>`<p>${'abcdef'[j]}) ${esc(o)}</p>`+[true,false].map(v=>`<label class="o"><input type="radio" name="q${n}_${j}" data-n="${n}" data-j="${j}" value="${+v}" ${a?.[j]===v?'checked':''}>${v?'Đúng':'Sai'}</label>`).join('')).join('');
-  return (q.options||[]).map((o,j)=>`<label class="o"><input type="radio" name="q${n}" data-n="${n}" value="${j}" ${a===j?'checked':''}>${'ABCDEF'[j]}. ${esc(o)}</label>`).join('');
+  if(q.type=='ds')return oo.map((j,k)=>`<p>${'abcdef'[k]}) ${esc(q.options[j])}</p>`+[true,false].map(v=>`<label class="o"><input type="radio" name="q${n}_${j}" data-n="${n}" data-j="${j}" value="${+v}" ${a?.[j]===v?'checked':''}>${v?'Đúng':'Sai'}</label>`).join('')).join('');
+  return oo.map((j,k)=>`<label class="o"><input type="radio" name="q${n}" data-n="${n}" value="${j}" ${a===j?'checked':''}>${'ABCDEF'[k]}. ${esc(q.options[j])}</label>`).join('');
 }
-function practice(i,e,ans){
-  document.querySelectorAll('.take>div:first-child>.p').forEach((card,n)=>{
+function practice(i,e,ans,opts){
+  document.querySelectorAll('.take>div:first-child>.p').forEach((card,k)=>{
+    const n=+card.dataset.q;
     const q=e.questions[n];if(q.type=='essay')return;
     const out=document.createElement('div');card.append(out);let busy=false;
     const lock=r=>{
@@ -187,8 +198,8 @@ function practice(i,e,ans){
         if(x.type=='radio')x.checked=j===undefined?r.given===+x.value:r.given?.[j]===(x.value=='1');else x.value=r.given??'';x.disabled=true});
       const norm=v=>String(v??'').toLowerCase().replace(/\s+/g,'').replace(/,/g,'.');
       const ok=q.type=='ds'?r.answer.every((v,j)=>r.given?.[j]===v):q.type=='short'?norm(r.given)==norm(r.answer):r.given===r.answer;
-      const key=q.type=='ds'?r.answer.map((v,j)=>'abcdef'[j]+') '+(v?'Đúng':'Sai')).join('; '):q.type=='short'?r.answer:'ABCDEF'[r.answer];
-      out.innerHTML=`<p style="font-weight:600;color:${ok?'#2fbf71':'#ff5d73'}">${ok?'Chính xác':'Chưa đúng'}. Đáp án: ${esc(key)}</p>`+(n<e.questions.length-1?`<button class="m" onclick="go(${n+1})">Câu tiếp</button>`:'');mark(ans);
+      const key=q.type=='ds'?opts[n].map((j,p)=>'abcdef'[p]+') '+(r.answer[j]?'Đúng':'Sai')).join('; '):q.type=='short'?r.answer:'ABCDEF'[opts[n].indexOf(r.answer)];
+      out.innerHTML=`<p style="font-weight:600;color:${ok?'#2fbf71':'#ff5d73'}">${ok?'Chính xác':'Chưa đúng'}. Đáp án: ${esc(key)}</p>`+(k<e.questions.length-1?`<button class="m" onclick="go(${k+1})">Câu tiếp</button>`:'');mark(ans);
     };
     if(e.checked[n])return lock(e.checked[n]);
     // Chọn xong là chấm ngay; câu đúng/sai chấm khi đã chọn đủ các ý
@@ -202,8 +213,15 @@ function practice(i,e,ans){
 async function start(i){
   if(!confirm('Đồng hồ chạy ngay khi bắt đầu. Làm bài?'))return;
   const e=await api(url(i)+'/start',{guest:me.guest}),key='bai-'+e.id+(me.guest?.id||me.user.fullName),ans=JSON.parse(localStorage.getItem(key)||'{}');
-  show(`<div id="clock"></div><h2>${esc(e.title)}</h2><div class="take"><div>`+e.questions.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}${field(q,n,ans[n])}</div>`).join('')+'<button onclick="go(cur-1)">Câu trước</button><button onclick="go(cur+1)">Câu tiếp</button></div><div class="p sheet"><h3>Phiếu trả lời</h3>'+e.questions.map((q,n)=>`<button class="num" onclick="go(${n})">${n+1}</button>`).join('')+'<button class="m" id="send">Nộp bài</button><button id="quit">Thoát</button></div></div>');
-  if(e.instant)practice(i,e,ans);
+  // Trộn theo mã của lượt làm: tải lại trang vẫn giữ nguyên thứ tự. Chỉ trộn câu trong cùng một dạng.
+  let h=[...String(e.seed)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+  const rnd=()=>(h=(Math.imul(h,1664525)+1013904223)>>>0)/4294967296;
+  const mix=a=>{if(e.shuffle)for(let k=a.length-1;k>0;k--){const r=Math.floor(rnd()*(k+1));[a[k],a[r]]=[a[r],a[k]]}return a};
+  const opts=e.questions.map(q=>mix((q.options||[]).map((_,j)=>j)));
+  order=['mc','ds','short','essay'].flatMap(t=>mix(e.questions.map((_,n)=>n).filter(n=>kind(e.questions[n])==t)));
+  if(!e.shuffle)order=e.questions.map((_,n)=>n);
+  show(`<div id="clock"></div><h2>${esc(e.title)}</h2><div class="take"><div>`+order.map((n,k)=>`<div class="p" data-q="${n}"><b>Câu ${k+1}.</b> ${esc(e.questions[n].q)}${field(e.questions[n],n,ans[n],opts[n])}</div>`).join('')+'<button onclick="go(cur-1)">Câu trước</button><button onclick="go(cur+1)">Câu tiếp</button></div><div class="p sheet"><h3>Phiếu trả lời</h3>'+e.questions.map((q,n)=>`<button class="num" onclick="go(${n})">${n+1}</button>`).join('')+'<button class="m" id="send">Nộp bài</button><button id="quit">Thoát</button></div></div>');
+  if(e.instant)practice(i,e,ans,opts);
   go(0);mark(ans);$('nav').innerHTML='';
   $('app').oninput=ev=>{const t=ev.target,{n,j}=t.dataset;if(n===undefined)return;
     if(j!==undefined)(ans[n]=ans[n]||[])[j]=t.value=='1';else if(t.type=='radio')ans[n]=+t.value;else ans[n]=t.value;
@@ -211,7 +229,7 @@ async function start(i){
   let sent=false;const end=Date.now()+e.secondsLeft*1000;
   const submit=async()=>{if(sent)return;sent=true;clearInterval(timer);
     try{const r=await api(url(i)+'/submit',{answers:ans,guest:me.guest});$('app').oninput=null;localStorage.removeItem(key);
-      show(`<div class="p"><div class="score">${r.score}</div><p>${r.pending?'Điểm tạm tính, phần tự luận đang chờ giáo viên chấm. ':''}Đúng ${r.correct}/${r.total} câu tự chấm${r.late?'. Nộp quá giờ nên không được tính điểm':''}</p><button onclick="home()">Về danh sách</button><button class="m" onclick="home().then(()=>board(list[${i}].id))">Xem xếp hạng</button></div>`);if(r.score>=8)party()}
+      show(`<div class="p"><div class="score">${r.score}</div><p>${r.pending?'Điểm tạm tính, phần tự luận đang chờ giáo viên chấm. ':''}Đúng ${r.correct}/${r.total} câu tự chấm${r.late?'. Nộp quá giờ nên không được tính điểm':''}</p><button onclick="home()">Về danh sách</button><button class="m" onclick="home().then(()=>board(list[${i}].id))">Xem kết quả của tôi</button></div>`);if(r.score>=8)party()}
     catch{sent=false}};
   $('quit').onclick=()=>{if(confirm('Thoát ra? Đồng hồ vẫn chạy, quá giờ mới nộp sẽ không được tính điểm.')){$('app').oninput=null;home()}};
   $('send').onclick=()=>confirm(`Đã làm ${Object.keys(ans).length}/${e.questions.length} câu. Nộp bài?`)&&submit();

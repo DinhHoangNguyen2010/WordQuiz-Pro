@@ -7,7 +7,7 @@ const JWT_SECRET = process.env.JWT_SECRET || crypto.createHash('sha256').update(
 if (!TEACHER_CODE) console.warn('Chưa đặt TEACHER_CODE: tạm khóa đăng ký giáo viên mới');
 const S = (name, def, opt) => mongoose.model(name, new mongoose.Schema(def, { timestamps: true, ...opt }));
 const User = S('User', { username: { type: String, unique: true }, passwordHash: String, fullName: String, className: String, role: String });
-const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean });
+const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean, shuffle: Boolean });
 const Score = S('Score', { userId: String, name: String, className: String, role: String, quizId: String, quizTitle: String, score: Number, correctCount: Number, totalCount: Number, durationSec: Number, essays: Array, earned: Number, max: Number, pending: Boolean });
 const attemptSchema = new mongoose.Schema({ userId: String, quizId: String, startedAt: Date, done: Boolean, checked: Object });
 attemptSchema.index({ userId: 1, quizId: 1 }, { unique: true });
@@ -86,7 +86,7 @@ route('post', '/exams', 'teacher', async ({ body: b, user }) => {
   const old = b.id && await findExam(b.id);
   if (old && !mine(old, user)) fail(403, 'Đây là đề của giáo viên khác');
   const e = old || new Exam({ id: 'DE' + crypto.randomBytes(3).toString('hex').toUpperCase() });
-  e.set({ title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, instant: !!b.instant, createdBy: user.fullName, owner: user.id });
+  e.set({ title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, instant: !!b.instant, shuffle: !!b.shuffle, createdBy: user.fullName, owner: user.id });
   await e.save(); return { id: e.id };
 });
 route('delete', '/exams/:id', 'teacher', async req => { await (await ownExam(req)).deleteOne(); return {}; });
@@ -106,7 +106,7 @@ route('post', '/exams/:id/start', 'guest', async ({ params, user }) => {
   const limit = Math.min(+a.startedAt + e.durationMinutes * 60000, +e.endTime || Infinity);
   const checked = {};
   for (const [i, c] of Object.entries(a.checked || {})) checked[i] = { given: c.v, answer: e.questions[i]?.answer };
-  return { instant: e.instant, checked, id: e.id, title: e.title, secondsLeft: Math.max(0, Math.round((limit - now) / 1000)), questions: e.questions.map(q => ({ q: q.q, type: q.type, options: q.options })) };
+  return { shuffle: e.shuffle, seed: hmac(user.id + +a.startedAt), instant: e.instant, checked, id: e.id, title: e.title, secondsLeft: Math.max(0, Math.round((limit - now) / 1000)), questions: e.questions.map(q => ({ q: q.q, type: q.type, options: q.options })) };
 });
 route('post', '/exams/:id/check', 'guest', async ({ params, user, body }) => {
   const e = await findExam(params.id), n = body.n, q = Number.isInteger(n) && e.questions[n];
