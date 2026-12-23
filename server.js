@@ -70,7 +70,13 @@ const ownExam = async req => { const e = await findExam(req.params.id); if (!min
 route('get', '/exams', null, async req => { const user = await optional(req); return (await Exam.find().sort({ createdAt: -1 })).map(e => ({
   id: e.id, title: e.title, subject: e.subject, startTime: e.startTime, endTime: e.endTime,
   durationMinutes: e.durationMinutes, count: e.questions.length, createdBy: e.createdBy, mine: !!user && mine(e, user) })); });
-route('get', '/scores', null, ({ query }) => Score.find(query.quizId ? { quizId: String(query.quizId) } : {}, '-userId -essays').sort({ score: -1, durationSec: 1, createdAt: 1 }).limit(50));
+route('get', '/scores', null, async req => {
+  const u = await optional(req), g = String(req.query.guest || ''), me = u ? u.id : 'guest:' + g, quizId = String(req.query.quizId || '');
+  const all = await Score.find({ quizId }, '-essays').sort({ score: -1, durationSec: 1, createdAt: 1 });
+  const view = r => ({ name: r.name, className: r.className, score: r.score, correct: r.correctCount, total: r.totalCount, durationSec: r.durationSec, pending: r.pending, at: r.createdAt, me: r.userId === me });
+  const seen = new Set(), best = all.filter(r => !seen.has(r.userId) && seen.add(r.userId)).map((r, i) => ({ rank: i + 1, ...view(r) }));
+  return { top: best.filter(r => r.rank <= 50 || r.me), mine: all.filter(r => r.userId === me).sort((a, b) => b.createdAt - a.createdAt).map(view) };
+});
 route('get', '/exams/:id', 'teacher', ownExam);
 route('post', '/exams', 'teacher', async ({ body: b, user }) => {
   const qs = b.questions;
@@ -90,8 +96,9 @@ route('post', '/exams/:id/start', 'guest', async ({ params, user }) => {
   const e = await findExam(params.id), now = Date.now();
   if (e.startTime > now) fail(403, 'Đề chưa mở');
   if (e.endTime && e.endTime < now) fail(403, 'Đề đã đóng');
+  // Đã nộp hoặc đã quá giờ thì mở lượt làm mới
+  await Attempt.updateOne({ userId: user.id, quizId: e.id, $or: [{ done: true }, { startedAt: { $lt: new Date(now - e.durationMinutes * 60000 - 30000) } }] }, { startedAt: new Date(), done: false, checked: {} });
   const a = await Attempt.findOneAndUpdate({ userId: user.id, quizId: e.id }, { $setOnInsert: { startedAt: new Date(), done: false } }, { upsert: true, new: true });
-  if (a.done) fail(409, 'Bạn đã nộp đề này rồi');
   const limit = Math.min(+a.startedAt + e.durationMinutes * 60000, +e.endTime || Infinity);
   const checked = {};
   for (const [i, c] of Object.entries(a.checked || {})) checked[i] = { given: c.v, answer: e.questions[i]?.answer };
