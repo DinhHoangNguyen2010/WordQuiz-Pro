@@ -15,8 +15,7 @@ const Attempt = mongoose.model('Attempt', attemptSchema);
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
-// index.html đặt ở public/ hay ở thư mục gốc đều chạy
+// Web chỉ dùng index.html ở thư mục gốc
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 const hmac = d => crypto.createHmac('sha256', JWT_SECRET).update(d).digest('base64url');
 const scrypt = (p, salt) => crypto.scryptSync(p, salt, 64).toString('hex');
