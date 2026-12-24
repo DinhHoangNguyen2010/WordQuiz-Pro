@@ -7,8 +7,7 @@ const JWT_SECRET = process.env.JWT_SECRET || crypto.createHash('sha256').update(
 if (!TEACHER_CODE) console.warn('Chưa đặt TEACHER_CODE: tạm khóa đăng ký giáo viên mới');
 const S = (name, def, opt) => mongoose.model(name, new mongoose.Schema(def, { timestamps: true, ...opt }));
 const User = S('User', { username: { type: String, unique: true }, passwordHash: String, fullName: String, className: String, role: String });
-const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean, shuffle: Boolean, code: String, classId: String });
-const Klass = S('Class', { owner: { type: String, unique: true }, teacher: String, name: String, code: { type: String, unique: true }, members: [String] });
+const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean, shuffle: Boolean, code: String });
 const Score = S('Score', { userId: String, name: String, className: String, role: String, quizId: String, quizTitle: String, score: Number, correctCount: Number, totalCount: Number, durationSec: Number, essays: Array, earned: Number, max: Number, pending: Boolean });
 const attemptSchema = new mongoose.Schema({ userId: String, quizId: String, startedAt: Date, done: Boolean, checked: Object });
 attemptSchema.index({ userId: 1, quizId: 1 }, { unique: true });
@@ -80,34 +79,11 @@ const checkCode = (e, req) => {
 const findExam = async id => (await Exam.findOne({ id: String(id) })) || fail(404, 'Không tìm thấy đề');
 const ownExam = async req => { const e = await findExam(req.params.id); if (!mine(e, req.user)) fail(403, 'Đây là đề của giáo viên khác'); return e; };
 
-// Đề của lớp chỉ dành cho giáo viên ra đề và thành viên lớp
-const canSee = async (e, u) => !e.classId || (!!u && (u.role === 'teacher' && mine(e, u) || !!await Klass.exists({ _id: e.classId, members: u.id })));
-route('get', '/classes', 'user', async ({ user }) => Promise.all((await Klass.find({ $or: [{ owner: user.id }, { members: user.id }] })).map(async k => {
-  const own = k.owner === user.id;
-  return { id: k.id, name: k.name, teacher: k.teacher, own, code: own ? k.code : undefined,
-    members: own ? (await User.find({ _id: { $in: k.members } })).map(m => ({ id: m.id, name: m.fullName, className: m.className })) : undefined };
-})));
-route('post', '/classes', 'teacher', async ({ user, body }) => {
-  const name = String(body.name || '').trim().slice(0, 60);
-  if (!name) fail(400, 'Cần tên lớp');
-  if (await Klass.exists({ owner: user.id })) fail(409, 'Bạn đã có lớp rồi');
-  await Klass.create({ owner: user.id, teacher: user.fullName, name, code: crypto.randomBytes(3).toString('hex').toUpperCase() });
-  return {};
-});
-route('post', '/classes/join', 'user', async ({ user, body }) => {
-  const code = String(body.code || '').trim().toUpperCase();
-  if (!await Klass.findOneAndUpdate({ code, owner: { $ne: user.id } }, { $addToSet: { members: user.id } })) fail(404, 'Không tìm thấy lớp với mã này');
-  return {};
-});
-route('delete', '/classes/members/:uid', 'teacher', async ({ user, params }) => { await Klass.updateOne({ owner: user.id }, { $pull: { members: params.uid } }); return {}; });
-
-route('get', '/exams', null, async req => { const user = await optional(req); const ids = user ? (await Klass.find({ members: user.id })).map(k => k.id) : []; return (await Exam.find().sort({ createdAt: -1 })).filter(e => !e.classId || ids.includes(e.classId) || (user && mine(e, user))).map(e => ({ classId: e.classId || '',
+route('get', '/exams', null, async req => { const user = await optional(req); return (await Exam.find().sort({ createdAt: -1 })).map(e => ({
   id: e.id, title: e.title, subject: e.subject, startTime: e.startTime, endTime: e.endTime,
   durationMinutes: e.durationMinutes, count: e.questions.length, createdBy: e.createdBy, locked: !!e.code, mine: !!user && mine(e, user) })); });
 route('get', '/scores', null, async req => {
   const u = await optional(req), g = String(req.query.guest || ''), me = u ? u.id : 'guest:' + g, quizId = String(req.query.quizId || '');
-  const ex = await Exam.findOne({ id: quizId });
-  if (ex && !await canSee(ex, u)) fail(403, 'Đề này dành cho thành viên lớp');
   const all = await Score.find({ quizId }, '-essays').sort({ score: -1, durationSec: 1, createdAt: 1 });
   const view = r => ({ name: r.name, className: r.className, score: r.score, correct: r.correctCount, total: r.totalCount, durationSec: r.durationSec, pending: r.pending, at: r.createdAt, me: r.userId === me });
   const seen = new Set(), best = all.filter(r => !seen.has(r.userId) && seen.add(r.userId)).map((r, i) => ({ rank: i + 1, ...view(r) }));
@@ -122,9 +98,7 @@ route('post', '/exams', 'teacher', async ({ body: b, user }) => {
   const old = b.id && await findExam(b.id);
   if (old && !mine(old, user)) fail(403, 'Đây là đề của giáo viên khác');
   const e = old || new Exam({ id: 'DE' + crypto.randomBytes(3).toString('hex').toUpperCase() });
-  const klass = b.forClass && await Klass.findOne({ owner: user.id });
-  if (b.forClass && !klass) fail(400, 'Hãy tạo lớp trước (mục Lớp học)');
-  e.set({ classId: klass ? klass.id : '', title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, code: String(b.code || '').trim().slice(0, 20), instant: !!b.instant, shuffle: !!b.shuffle, createdBy: user.fullName, owner: user.id });
+  e.set({ title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, code: String(b.code || '').trim().slice(0, 20), instant: !!b.instant, shuffle: !!b.shuffle, createdBy: user.fullName, owner: user.id });
   await e.save(); return { id: e.id };
 });
 route('delete', '/exams/:id', 'teacher', async req => { await (await ownExam(req)).deleteOne(); return {}; });
@@ -138,7 +112,6 @@ route('post', '/exams/:id/start', 'guest', async req => {
   const { params, user } = req, e = await findExam(params.id), now = Date.now();
   if (e.startTime > now) fail(403, 'Đề chưa mở');
   if (e.endTime && e.endTime < now) fail(403, 'Đề đã đóng');
-  if (!await canSee(e, user)) fail(403, 'Đề này dành cho thành viên lớp');
   checkCode(e, req);
   // Đã nộp hoặc đã quá giờ thì mở lượt làm mới
   await Attempt.updateOne({ userId: user.id, quizId: e.id, $or: [{ done: true }, { startedAt: { $lt: new Date(now - e.durationMinutes * 60000 - 30000) } }] }, { startedAt: new Date(), done: false, checked: {} });
