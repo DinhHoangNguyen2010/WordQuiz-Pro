@@ -17,7 +17,7 @@ label.o{display:block;padding:10px 12px;margin:8px 0;border:1px solid #e1e6f2;bo
 .bar{height:12px;background:#2f55d4;border-radius:6px}
 .bad{color:#c92a3e}.score{font-size:72px;font-weight:800;color:#2f55d4}
 #clock{position:sticky;top:0;z-index:2;background:#2f55d4;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;margin-bottom:12px}
-.tw{overflow-x:auto}tr.me td{background:#cfeaff;color:#10325c}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #e1e6f2;padding:8px}
+.tw{overflow-x:auto}tr.me td{background:#cfeaff;color:#10325c}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #e1e6f2;padding:8px}th{text-align:left;padding:8px;border-bottom:2px solid #2f55d4;white-space:nowrap}
 @media(max-width:760px){.split,.take{grid-template-columns:1fr}.sheet{position:static}}
 </style>
 <style>
@@ -35,7 +35,7 @@ td{border-color:var(--line)}.bar{background:var(--hi)}#clock{background:var(--hi
 .hero{text-align:center;padding:28px 0}.hero h1{font-size:clamp(34px,7vw,66px);line-height:1.15;margin:0;color:var(--hi)}
 .login{max-width:460px;margin:auto}.score{font-size:120px;text-align:center}
 </style>
-<canvas id="fx"></canvas><header><b>🏮 Dán Đề <small style="font-size:12px">bản 11</small></b><button id="mode"></button><span id="nav"></span></header><main id="app"></main>
+<canvas id="fx"></canvas><header><b>🏮 Dán Đề <small style="font-size:12px">bản 14</small></b><button id="mode"></button><span id="nav"></span></header><main id="app"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <script>
@@ -99,9 +99,26 @@ async function results(i){
   const bins=[[0,5,'Dưới 5'],[5,6.5,'5 đến dưới 6,5'],[6.5,8,'6,5 đến dưới 8'],[8,11,'8 đến 10']].map(([a,b,t])=>[t,v.filter(x=>x>=a&&x<b).length]);
   show(`<button onclick="home()">← Quay lại</button><h2>${esc(list[i].title)}</h2><div class="stats"><div class="p">Lượt nộp<b>${n}</b></div><div class="p">Trung bình<b>${n?(v.reduce((a,b)=>a+b,0)/n).toFixed(2):0}</b></div><div class="p">Cao nhất<b>${n?Math.max(...v):0}</b></div></div>
   <div class="p"><h3>Phổ điểm</h3>${bins.map(([t,c])=>`${t}: ${c}<div class="bar" style="width:${n?c/n*100:0}%"></div>`).join('')}</div>
-  <div class="p tw"><button id="csv">Tải bảng điểm (Excel/CSV)</button><table>${r.map(x=>`<tr><td>${esc(x.name)}<td>${esc(x.className)}<td><b>${x.score}</b>${x.essays?.length?`<button onclick="grade(${i},'${x._id}')">${x.pending?'Chấm tự luận':'Chấm lại'}</button>`:''}<td>${x.correctCount}/${x.totalCount}<td>${Math.round(x.durationSec/60)} phút`).join('')||'<tr><td>Chưa có ai nộp bài.'}</table></div>`);
-  $('csv').onclick=()=>{const cell=c=>'"'+String(c??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[['Họ tên','Lớp','Điểm','Số câu đúng','Giây'],...r.map(x=>[x.name,x.className,x.score,x.correctCount,x.durationSec])].map(row=>row.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='bang-diem.csv';a.click()};
+  <div class="p tw"><button class="m" id="xl">Tải bảng điểm (Excel)</button><table class="diem"><tr><th>STT<th>Tên học sinh<th>Lớp<th>Điểm<th>Số câu đúng<th>Thời gian làm<th>Bắt đầu làm<th>Kết thúc${r.map((x,k)=>`<tr><td>${k+1}<td>${esc(x.name)}<td>${esc(x.className)}<td><b>${x.score}</b>${x.essays?.length?`<button onclick="grade(${i},'${x._id}')">${x.pending?'Chấm tự luận':'Chấm lại'}</button>`:''}<td>${x.correctCount}/${x.totalCount}<td>${took(x.durationSec)}<td>${began(x).toLocaleString('vi-VN')}<td>${new Date(x.createdAt).toLocaleString('vi-VN')}`).join('')||'<tr><td colspan="8">Chưa có ai nộp bài.'}</table></div>`);
+  $('xl').onclick=()=>excel(list[i].title,r).catch(()=>alert('Không tạo được file Excel, hãy kiểm tra mạng rồi thử lại'));
+}
+const took=s=>`${Math.floor(s/60)} phút ${s%60} giây`, began=x=>new Date(new Date(x.createdAt)-x.durationSec*1000);
+async function excel(title,r){
+  // Chỉ tải thư viện khi bấm nút
+  if(!window.ExcelJS)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';t.onload=ok;t.onerror=()=>{t.remove();no()};document.head.append(t)});
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Bảng điểm',{views:[{state:'frozen',ySplit:3}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  ws.columns=[6,30,14,9,14,18,21,21].map(width=>({width}));
+  const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),side={style:'thin',color:{argb:'FFBFC8DC'}};
+  ws.mergeCells('A1:H1');Object.assign(ws.getCell('A1'),{value:'BẢNG ĐIỂM: '+title,font:{bold:true,size:16,color:{argb:'FF1F3A93'}},alignment:{horizontal:'center',vertical:'middle'}});ws.getRow(1).height=30;
+  ws.mergeCells('A2:H2');Object.assign(ws.getCell('A2'),{value:`Số lượt nộp: ${r.length}. Xuất lúc ${new Date().toLocaleString('vi-VN')}`,font:{italic:true},alignment:{horizontal:'center'}});
+  // Excel không lưu múi giờ nên cộng bù để hiện đúng giờ của máy
+  const gio=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4);
+  const rows=[['STT','Tên học sinh','Lớp','Điểm','Số câu đúng','Thời gian làm','Bắt đầu làm','Kết thúc'],...r.map((x,k)=>[k+1,x.name,x.className,x.score,`${x.correctCount}/${x.totalCount}`,took(x.durationSec),gio(began(x)),gio(new Date(x.createdAt))])];
+  rows.forEach((v,k)=>{const row=ws.addRow(v);row.height=k?20:24;
+    row.eachCell({includeEmpty:true},(c,n)=>{c.border={top:side,bottom:side,left:side,right:side};c.alignment={vertical:'middle',horizontal:k&&(n==2||n==3)?'left':'center'};
+      if(!k){c.fill=fill('FF2F55D4');c.font={bold:true,color:{argb:'FFFFFFFF'}}}else{if(k%2==0)c.fill=fill('FFEEF2FC');if(n==4){c.numFmt='0.00';c.font={bold:true}}if(n>6)c.numFmt='hh:mm:ss dd/mm/yyyy'}})});
+  ws.autoFilter={from:'A3',to:'H'+(3+r.length)};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));a.download='bang-diem.xlsx';a.click();
 }
 async function grade(i,sid){
   const x=(await api(url(i)+'/results')).find(r=>r._id==sid);
