@@ -7,9 +7,9 @@ const JWT_SECRET = process.env.JWT_SECRET || crypto.createHash('sha256').update(
 if (!TEACHER_CODE) console.warn('Chưa đặt TEACHER_CODE: tạm khóa đăng ký giáo viên mới');
 const S = (name, def, opt) => mongoose.model(name, new mongoose.Schema(def, { timestamps: true, ...opt }));
 const User = S('User', { username: { type: String, unique: true }, passwordHash: String, fullName: String, className: String, role: String });
-const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean, shuffle: Boolean, code: String });
-const Score = S('Score', { userId: String, name: String, className: String, role: String, quizId: String, quizTitle: String, score: Number, correctCount: Number, totalCount: Number, durationSec: Number, essays: Array, earned: Number, max: Number, pending: Boolean });
-const attemptSchema = new mongoose.Schema({ userId: String, quizId: String, startedAt: Date, done: Boolean, checked: Object });
+const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean, shuffle: Boolean, code: String, monitor: Boolean, maxViolations: Number });
+const Score = S('Score', { userId: String, name: String, className: String, role: String, quizId: String, quizTitle: String, score: Number, correctCount: Number, totalCount: Number, durationSec: Number, essays: Array, earned: Number, max: Number, pending: Boolean, violations: Number });
+const attemptSchema = new mongoose.Schema({ userId: String, quizId: String, startedAt: Date, done: Boolean, checked: Object, name: String, className: String, current: Number, answered: Number, violations: Number, entered: Boolean, draft: Object, lastSeen: Date });
 attemptSchema.index({ userId: 1, quizId: 1 }, { unique: true });
 const Attempt = mongoose.model('Attempt', attemptSchema);
 
@@ -98,7 +98,7 @@ route('post', '/exams', 'teacher', async ({ body: b, user }) => {
   const old = b.id && await findExam(b.id);
   if (old && !mine(old, user)) fail(403, 'Đây là đề của giáo viên khác');
   const e = old || new Exam({ id: 'DE' + crypto.randomBytes(3).toString('hex').toUpperCase() });
-  e.set({ title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, code: String(b.code || '').trim().slice(0, 20), instant: !!b.instant, shuffle: !!b.shuffle, createdBy: user.fullName, owner: user.id });
+  e.set({ title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, code: String(b.code || '').trim().slice(0, 20), instant: !!b.instant, monitor: !!b.monitor, maxViolations: Math.max(0, Math.floor(+b.maxViolations || 0)), shuffle: !!b.shuffle, createdBy: user.fullName, owner: user.id });
   await e.save(); return { id: e.id };
 });
 route('delete', '/exams/:id', 'teacher', async req => { await (await ownExam(req)).deleteOne(); return {}; });
@@ -114,12 +114,16 @@ route('post', '/exams/:id/start', 'guest', async req => {
   if (e.endTime && e.endTime < now) fail(403, 'Đề đã đóng');
   checkCode(e, req);
   // Đã nộp hoặc đã quá giờ thì mở lượt làm mới
-  await Attempt.updateOne({ userId: user.id, quizId: e.id, $or: [{ done: true }, { startedAt: { $lt: new Date(now - e.durationMinutes * 60000 - 30000) } }] }, { startedAt: new Date(), done: false, checked: {} });
+  await Attempt.updateOne({ userId: user.id, quizId: e.id, $or: [{ done: true }, { startedAt: { $lt: new Date(now - e.durationMinutes * 60000 - 30000) } }] }, { startedAt: new Date(), done: false, checked: {}, current: 1, answered: 0, violations: 0, entered: false, draft: {} });
   const a = await Attempt.findOneAndUpdate({ userId: user.id, quizId: e.id }, { $setOnInsert: { startedAt: new Date(), done: false } }, { upsert: true, new: true });
+  // Đang giám sát mà tải lại trang hoặc vào lại thì tính 1 lần vi phạm
+  if (e.monitor && a.entered) a.violations = (a.violations || 0) + 1;
+  Object.assign(a, { entered: false, name: user.fullName, className: user.className, lastSeen: new Date() });
+  await a.save();
   const limit = Math.min(+a.startedAt + e.durationMinutes * 60000, +e.endTime || Infinity);
   const checked = {};
   for (const [i, c] of Object.entries(a.checked || {})) checked[i] = { given: c.v, answer: e.questions[i]?.answer };
-  return { shuffle: e.shuffle, seed: hmac(user.id + +a.startedAt), instant: e.instant, checked, id: e.id, title: e.title, secondsLeft: Math.max(0, Math.round((limit - now) / 1000)), questions: e.questions.map(q => ({ q: q.q, type: q.type, options: q.options })) };
+  return { monitor: e.monitor, maxViolations: e.maxViolations, violations: a.violations || 0, draft: a.draft || {}, shuffle: e.shuffle, seed: hmac(user.id + +a.startedAt), instant: e.instant, checked, id: e.id, title: e.title, secondsLeft: Math.max(0, Math.round((limit - now) / 1000)), questions: e.questions.map(q => ({ q: q.q, type: q.type, options: q.options })) };
 });
 route('post', '/exams/:id/check', 'guest', async ({ params, user, body }) => {
   const e = await findExam(params.id), n = body.n, q = Number.isInteger(n) && e.questions[n];
@@ -130,6 +134,17 @@ route('post', '/exams/:id/check', 'guest', async ({ params, user, body }) => {
   await Attempt.updateOne({ _id: a._id, done: false, ['checked.' + n]: { $exists: false } }, { $set: { ['checked.' + n]: { v: body.answer ?? null } } });
   return { given: (await Attempt.findById(a._id)).checked[n].v, answer: q.answer };
 });
+route('post', '/exams/:id/ping', 'guest', async ({ params, user, body }) => {
+  const a = await Attempt.findOneAndUpdate({ userId: user.id, quizId: String(params.id), done: false }, {
+    $set: { current: +body.current || 1, answered: +body.answered || 0, draft: body.answers || {}, lastSeen: new Date(), ...(body.entered ? { entered: true } : {}) },
+    $inc: { violations: Math.min(20, Math.max(0, Math.floor(+body.violations || 0))) } }, { new: true });
+  return { violations: a?.violations || 0 };
+});
+route('get', '/exams/:id/live', 'teacher', async req => {
+  const e = await ownExam(req), now = Date.now();
+  const list = await Attempt.find({ quizId: e.id, done: false, startedAt: { $gt: new Date(now - e.durationMinutes * 60000) } }).sort({ startedAt: 1 });
+  return { total: e.questions.length, monitor: e.monitor, max: e.maxViolations, list: list.map(a => ({ name: a.name, className: a.className, current: a.current || 1, answered: a.answered || 0, violations: a.violations || 0, startedAt: a.startedAt, online: now - a.lastSeen < 15000 })) };
+});
 route('post', '/exams/:id/submit', 'guest', async ({ params, user, body }) => {
   const e = await findExam(params.id);
   const a = await Attempt.findOneAndUpdate({ userId: user.id, quizId: e.id, done: false }, { done: true });
@@ -139,7 +154,7 @@ route('post', '/exams/:id/submit', 'guest', async ({ params, user, body }) => {
   const norm = v => String(v ?? '').toLowerCase().replace(/\s+/g, '').replace(/,/g, '.');
   let earned = 0, max = 0, correct = 0, total = 0; const essays = [];
   e.questions.forEach((q, i) => {
-    const pts = q.points || 1, x = a.checked?.[i] ? a.checked[i].v : body.answers?.[i]; max += pts;
+    const pts = q.points || 1, x = a.checked?.[i] ? a.checked[i].v : body.answers?.[i] ?? a.draft?.[i]; max += pts;
     if (q.type === 'essay') return essays.push({ q: q.q, text: String(x || '').slice(0, 5000), max: pts, points: null });
     total++;
     let part = 0;
@@ -153,7 +168,7 @@ route('post', '/exams/:id/submit', 'guest', async ({ params, user, body }) => {
   });
   const score = Math.round(earned / max * 1000) / 100, pending = !late && essays.length > 0;
   if (late) essays.forEach(x => x.points = 0);
-  await Score.create({ userId: user.id, name: user.fullName, className: user.className, role: user.role, quizId: e.id, quizTitle: e.title, score, correctCount: correct, totalCount: total, durationSec: sec, essays, earned, max, pending });
+  await Score.create({ userId: user.id, name: user.fullName, className: user.className, role: user.role, quizId: e.id, quizTitle: e.title, score, correctCount: correct, totalCount: total, durationSec: sec, essays, earned, max, pending, violations: a.violations || 0 });
   return { score, correct, total, late, pending };
 });
 route('post', '/scores/:sid/grade', 'teacher', async ({ params, body, user }) => {
