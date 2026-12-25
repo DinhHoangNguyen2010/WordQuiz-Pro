@@ -35,7 +35,7 @@ td{border-color:var(--line)}.bar{background:var(--hi)}#clock{background:var(--hi
 .hero{text-align:center;padding:28px 0}.hero h1{font-size:clamp(34px,7vw,66px);line-height:1.15;margin:0;color:var(--hi)}
 .login{max-width:460px;margin:auto}.score{font-size:120px;text-align:center}
 </style>
-<canvas id="fx"></canvas><header><b>🏮 Giáo Dục Số <small style="font-size:12px">bản 18</small></b><button id="mode"></button><span id="nav"></span></header><main id="app"></main>
+<canvas id="fx"></canvas><header><b>🏮 Giáo Dục Số <small style="font-size:12px">bản 19</small></b><button id="mode"></button><span id="nav"></span></header><main id="app"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <script>
@@ -267,7 +267,7 @@ function watch(i,e,ans,submit,sent){
   const ping=async()=>{if(sent()||!$('clock'))return off();const v=pend;pend=0;
     try{const r=await api(url(i)+'/ping',{guest:me.guest,current:cur+1,answered:Object.keys(ans).length,answers:ans,violations:v,entered});total=r.violations;check()}catch{pend+=v}};
   const check=()=>{if(e.monitor&&total>e.maxViolations&&!sent()){submit();alert('Bạn đã vi phạm quá số lần cho phép. Bài đã được nộp.')}};
-  const show_=msg=>{gate.firstChild.textContent=msg;gate.hidden=false};
+  const show_=msg=>{gate.firstChild.textContent=msg;gate.style.display='flex'};
   const leave=()=>{if(away||leaving||sent()||!$('clock'))return;away=true;pend++;total++;show_(`Bạn đã rời màn hình. Vi phạm ${total} lần, cho phép ${e.maxViolations} lần.`);ping()};
   const vis=()=>document.hidden&&leave(),fs=()=>full&&!document.fullscreenElement&&leave(),unload=()=>{leaving=true};
   const t=setInterval(ping,5000);
@@ -277,7 +277,7 @@ function watch(i,e,ans,submit,sent){
     gate=document.createElement('div');gate.style.cssText='position:fixed;inset:0;z-index:99;background:#10143a;color:#fff;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;padding:24px;text-align:center';
     gate.innerHTML='<p></p><button class="m">Vào toàn màn hình để làm bài</button>';document.body.append(gate);
     show_(`Đề này có giám sát. Thoát toàn màn hình hoặc chuyển trang là 1 lần vi phạm, cho phép ${e.maxViolations} lần.`);
-    gate.lastChild.onclick=async()=>{try{if(full)await document.documentElement.requestFullscreen()}catch{return}gate.hidden=true;away=false;entered=true;ping()};
+    gate.lastChild.onclick=async()=>{try{if(full)await document.documentElement.requestFullscreen()}catch{return}gate.style.display='none';away=false;entered=true;ping()};
     // Hộp thoại xác nhận nộp bài không bị tính là vi phạm
     const send=$('send').onclick;$('send').onclick=()=>{away=true;send();setTimeout(()=>{if(sent())return;if(full&&!document.fullscreenElement)show_('Bấm để làm tiếp.');else away=false},300)};
     document.addEventListener('visibilitychange',vis);document.addEventListener('fullscreenchange',fs);addEventListener('blur',leave);addEventListener('beforeunload',unload);
