@@ -6,9 +6,9 @@ if (!MONGODB_URI) { console.error('Thiếu biến môi trường MONGODB_URI (ch
 const JWT_SECRET = process.env.JWT_SECRET || crypto.createHash('sha256').update('jwt:' + MONGODB_URI).digest('hex');
 if (!TEACHER_CODE) console.warn('Chưa đặt TEACHER_CODE: tạm khóa đăng ký giáo viên mới');
 const S = (name, def, opt) => mongoose.model(name, new mongoose.Schema(def, { timestamps: true, ...opt }));
-const User = S('User', { username: { type: String, unique: true }, passwordHash: String, fullName: String, className: String, role: String });
-const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean, shuffle: Boolean, code: String, monitor: Boolean, maxViolations: Number });
-const Score = S('Score', { userId: String, name: String, className: String, role: String, quizId: String, quizTitle: String, score: Number, correctCount: Number, totalCount: Number, durationSec: Number, essays: Array, earned: Number, max: Number, pending: Boolean, violations: Number });
+const User = S('User', { username: { type: String, unique: true }, passwordHash: String, fullName: String, className: String, role: String, avatar: String });
+const Exam = S('Exam', { id: { type: String, unique: true }, title: String, subject: String, startTime: Date, endTime: Date, durationMinutes: Number, createdBy: String, owner: String, questions: Array, instant: Boolean, shuffle: Boolean, code: String, monitor: Boolean, maxViolations: Number, showFrom: Number });
+const Score = S('Score', { userId: String, name: String, className: String, role: String, quizId: String, quizTitle: String, score: Number, correctCount: Number, totalCount: Number, durationSec: Number, essays: Array, earned: Number, max: Number, pending: Boolean, violations: Number, answers: Object });
 const attemptSchema = new mongoose.Schema({ userId: String, quizId: String, startedAt: Date, done: Boolean, checked: Object, name: String, className: String, current: Number, answered: Number, violations: Number, entered: Boolean, draft: Object, lastSeen: Date });
 attemptSchema.index({ userId: 1, quizId: 1 }, { unique: true });
 const Attempt = mongoose.model('Attempt', attemptSchema);
@@ -47,7 +47,7 @@ const optional = async req => {
 };
 const session = u => {
   const d = Buffer.from(JSON.stringify({ id: u.id, exp: Date.now() + 7 * 864e5 })).toString('base64url');
-  return { token: d + '.' + hmac(d), user: { fullName: u.fullName, role: u.role } };
+  return { token: d + '.' + hmac(d), user: { id: u.id, fullName: u.fullName, role: u.role } };
 };
 route('post', '/register', null, async ({ body: b }) => {
   const username = String(b.username || '').trim().toLowerCase(), pw = String(b.password || ''), fullName = String(b.fullName || '').trim().slice(0, 60);
@@ -79,13 +79,47 @@ const checkCode = (e, req) => {
 const findExam = async id => (await Exam.findOne({ id: String(id) })) || fail(404, 'Không tìm thấy đề');
 const ownExam = async req => { const e = await findExam(req.params.id); if (!mine(e, req.user)) fail(403, 'Đây là đề của giáo viên khác'); return e; };
 
-route('get', '/exams', null, async req => { const user = await optional(req); return (await Exam.find().sort({ createdAt: -1 })).map(e => ({
+const profile = u => ({ id: u.id, username: u.username, fullName: u.fullName, className: u.className, role: u.role, createdAt: u.createdAt });
+route('get', '/me', 'user', async ({ user }) => profile(user));
+route('post', '/me', 'user', async ({ user, body: b }) => {
+  const fullName = String(b.fullName || '').trim().slice(0, 60), username = String(b.username || '').trim().toLowerCase(), pw = String(b.newPassword || '');
+  if (!fullName || !/^[a-z0-9_.-]{3,40}$/.test(username)) fail(400, 'Cần họ tên và tên đăng nhập không dấu (từ 3 ký tự)');
+  if (pw && pw.length < 6) fail(400, 'Mật khẩu mới cần từ 6 ký tự');
+  // Đổi tên đăng nhập hoặc mật khẩu phải nhập đúng mật khẩu hiện tại
+  if (pw || username !== user.username) {
+    const [salt, key] = user.passwordHash.split(':');
+    if (scrypt(String(b.password || ''), salt) !== key) fail(403, 'Mật khẩu hiện tại không đúng');
+  }
+  if (username !== user.username && await User.exists({ username })) fail(409, 'Tên đăng nhập đã tồn tại');
+  if (user.role === 'teacher' && fullName !== user.fullName) {
+    // Đề cũ nhận chủ theo họ tên: gắn chủ trước khi đổi, và không cho lấy tên trùng đề cũ của người khác
+    await Exam.updateMany({ owner: null, createdBy: user.fullName }, { owner: user.id });
+    if (await Exam.exists({ owner: null, createdBy: fullName })) fail(409, 'Họ tên này đang gắn với đề của giáo viên khác');
+    await Exam.updateMany({ owner: user.id }, { createdBy: fullName });
+  }
+  user.set({ fullName, username, className: String(b.className || '').trim().slice(0, 40) });
+  if (pw) { const salt = crypto.randomBytes(16).toString('hex'); user.passwordHash = salt + ':' + scrypt(pw, salt); }
+  await user.save(); return profile(user);
+});
+route('post', '/me/avatar', 'user', async ({ user, body }) => {
+  const a = String(body.avatar || '');
+  if (a && (a.length > 100000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a))) fail(400, 'Ảnh không hợp lệ');
+  user.avatar = a; await user.save(); return {};
+});
+app.get('/api/avatar/:id', async (req, res) => {
+  const u = mongoose.isValidObjectId(req.params.id) && await User.findById(req.params.id, 'avatar').catch(() => null);
+  res.set('Cache-Control', 'no-cache');
+  if (u?.avatar) return res.type('jpg').send(Buffer.from(u.avatar.split(',')[1], 'base64'));
+  res.type('svg').send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#8892b8"/><circle cx="12" cy="9" r="4" fill="#fff"/><path d="M4 24c0-11 16-11 16 0" fill="#fff"/></svg>');
+});
+
+route('get', '/exams', null, async req => { const user = await optional(req); const done = await Score.find({ userId: user ? user.id : 'guest:' + String(req.query.guest || '') }, 'quizId score pending'); return (await Exam.find().sort({ createdAt: -1 })).map(e => ({
   id: e.id, title: e.title, subject: e.subject, startTime: e.startTime, endTime: e.endTime,
-  durationMinutes: e.durationMinutes, count: e.questions.length, createdBy: e.createdBy, locked: !!e.code, mine: !!user && mine(e, user) })); });
+  durationMinutes: e.durationMinutes, count: e.questions.length, createdBy: e.createdBy, locked: !!e.code, showFrom: e.showFrom, canReview: !e.instant && done.some(r => r.quizId === e.id && (e.showFrom == null || (!r.pending && r.score >= e.showFrom))), mine: !!user && mine(e, user) })); });
 route('get', '/scores', null, async req => {
   const u = await optional(req), g = String(req.query.guest || ''), me = u ? u.id : 'guest:' + g, quizId = String(req.query.quizId || '');
   const all = await Score.find({ quizId }, '-essays').sort({ score: -1, durationSec: 1, createdAt: 1 });
-  const view = r => ({ name: r.name, className: r.className, score: r.score, correct: r.correctCount, total: r.totalCount, durationSec: r.durationSec, pending: r.pending, at: r.createdAt, me: r.userId === me });
+  const view = r => ({ uid: r.role === 'guest' ? '' : r.userId, name: r.name, className: r.className, score: r.score, correct: r.correctCount, total: r.totalCount, durationSec: r.durationSec, pending: r.pending, at: r.createdAt, me: r.userId === me });
   const seen = new Set(), best = all.filter(r => !seen.has(r.userId) && seen.add(r.userId)).map((r, i) => ({ rank: i + 1, ...view(r) }));
   return { people: best.length, top: best.filter(r => r.rank <= 50 || r.me), mine: all.filter(r => r.userId === me).sort((a, b) => b.createdAt - a.createdAt).map(view) };
 });
@@ -98,7 +132,7 @@ route('post', '/exams', 'teacher', async ({ body: b, user }) => {
   const old = b.id && await findExam(b.id);
   if (old && !mine(old, user)) fail(403, 'Đây là đề của giáo viên khác');
   const e = old || new Exam({ id: 'DE' + crypto.randomBytes(3).toString('hex').toUpperCase() });
-  e.set({ title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, code: String(b.code || '').trim().slice(0, 20), instant: !!b.instant, monitor: !!b.monitor, maxViolations: Math.max(0, Math.floor(+b.maxViolations || 0)), shuffle: !!b.shuffle, createdBy: user.fullName, owner: user.id });
+  e.set({ title: b.title, subject: b.subject, startTime: b.startTime || null, endTime: b.endTime || null, durationMinutes: Math.max(1, +b.durationMinutes || 45), questions: qs, code: String(b.code || '').trim().slice(0, 20), instant: !!b.instant, showFrom: String(b.showFrom ?? '').trim() === '' ? null : Math.min(10, Math.max(0, +b.showFrom || 0)), monitor: !!b.monitor, maxViolations: Math.max(0, Math.floor(+b.maxViolations || 0)), shuffle: !!b.shuffle, createdBy: user.fullName, owner: user.id });
   await e.save(); return { id: e.id };
 });
 route('delete', '/exams/:id', 'teacher', async req => { await (await ownExam(req)).deleteOne(); return {}; });
@@ -143,7 +177,7 @@ route('post', '/exams/:id/ping', 'guest', async ({ params, user, body }) => {
 route('get', '/exams/:id/live', 'teacher', async req => {
   const e = await ownExam(req), now = Date.now();
   const list = await Attempt.find({ quizId: e.id, done: false, startedAt: { $gt: new Date(now - e.durationMinutes * 60000) } }).sort({ startedAt: 1 });
-  return { total: e.questions.length, monitor: e.monitor, max: e.maxViolations, list: list.map(a => ({ name: a.name, className: a.className, current: a.current || 1, answered: a.answered || 0, violations: a.violations || 0, startedAt: a.startedAt, online: now - a.lastSeen < 15000 })) };
+  return { total: e.questions.length, monitor: e.monitor, max: e.maxViolations, list: list.map(a => ({ uid: a.userId.startsWith('guest:') ? '' : a.userId, name: a.name, className: a.className, current: a.current || 1, answered: a.answered || 0, violations: a.violations || 0, startedAt: a.startedAt, online: now - a.lastSeen < 15000 })) };
 });
 route('post', '/exams/:id/submit', 'guest', async ({ params, user, body }) => {
   const e = await findExam(params.id);
@@ -167,9 +201,18 @@ route('post', '/exams/:id/submit', 'guest', async ({ params, user, body }) => {
     earned += part * pts;
   });
   const score = Math.round(earned / max * 1000) / 100, pending = !late && essays.length > 0;
+  const answers = Object.fromEntries(e.questions.map((q, i) => [i, a.checked?.[i] ? a.checked[i].v : body.answers?.[i] ?? a.draft?.[i] ?? null]));
   if (late) essays.forEach(x => x.points = 0);
-  await Score.create({ userId: user.id, name: user.fullName, className: user.className, role: user.role, quizId: e.id, quizTitle: e.title, score, correctCount: correct, totalCount: total, durationSec: sec, essays, earned, max, pending, violations: a.violations || 0 });
-  return { score, correct, total, late, pending };
+  await Score.create({ userId: user.id, name: user.fullName, className: user.className, role: user.role, quizId: e.id, quizTitle: e.title, score, correctCount: correct, totalCount: total, durationSec: sec, essays, earned, max, pending, violations: a.violations || 0, answers });
+  return { score, correct, total, late, pending, review: !e.instant && (e.showFrom == null || (!late && !pending && score >= e.showFrom)) };
+});
+// Chỉ trả đáp án khi người làm có ít nhất một lượt đạt đủ điểm
+route('post', '/exams/:id/review', 'guest', async ({ params, user }) => {
+  const e = await findExam(params.id);
+  if (e.instant) fail(403, 'Đề ôn tập đã hiện đáp án trong lúc làm');
+  const r = await Score.findOne({ userId: user.id, quizId: e.id, ...(e.showFrom == null ? {} : { pending: false, score: { $gte: e.showFrom } }) }).sort({ createdAt: -1 });
+  if (!r) fail(403, e.showFrom == null ? 'Làm xong bài mới được xem đáp án' : `Cần đạt từ ${e.showFrom} điểm trở lên mới được xem đáp án`);
+  return { title: e.title, saved: !!r.answers, score: r.score, questions: e.questions.map((q, i) => ({ q: q.q, type: q.type, options: q.options, answer: q.answer, given: r.answers?.[i] ?? null })) };
 });
 route('post', '/scores/:sid/grade', 'teacher', async ({ params, body, user }) => {
   const r = await Score.findById(params.sid) || fail(404, 'Không tìm thấy bài');
