@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dán Đề</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Giáo Dục Số</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px/1.55 'Be Vietnam Pro',sans-serif;background:#f3f5fb;color:#1c2540}
@@ -35,7 +35,7 @@ td{border-color:var(--line)}.bar{background:var(--hi)}#clock{background:var(--hi
 .hero{text-align:center;padding:28px 0}.hero h1{font-size:clamp(34px,7vw,66px);line-height:1.15;margin:0;color:var(--hi)}
 .login{max-width:460px;margin:auto}.score{font-size:120px;text-align:center}
 </style>
-<canvas id="fx"></canvas><header><b>🏮 Dán Đề <small style="font-size:12px">bản 15</small></b><button id="mode"></button><span id="nav"></span></header><main id="app"></main>
+<canvas id="fx"></canvas><header><b>🏮 Giáo Dục Số <small style="font-size:12px">bản 18</small></b><button id="mode"></button><span id="nav"></span></header><main id="app"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <script>
@@ -70,7 +70,7 @@ async function board(id){
   const summary=n?`<div class="stats"><div class="p">Số lần làm<b>${n}</b></div><div class="p">Cao nhất<b>${best}</b></div><div class="p">Trung bình<b>${avg.toFixed(2)}</b></div><div class="p">Thứ hạng<b>${my?my.rank+'/'+r.people:'-'}</b></div></div>
     <div class="p">Đánh giá: <b>${level}</b>. ${trend}</div>`:'<div class="p">Bạn chưa làm đề này.</div>';
   show(`<button onclick="home()">← Quay lại</button><h2>${esc(ex?.title)}</h2>${summary}
-    <div class="p tw"><h3>Bảng xếp hạng</h3><small>Mỗi người chỉ tính kết quả cao nhất</small><table>${r.top.map(s=>`<tr class="${s.me?'me':''}"><td>${s.rank}<td>${esc(s.name)}${s.me?' (bạn)':''}<br><small>${esc(s.className)}</small><td>${score(s)}<td>${s.durationSec}s`).join('')||'<tr><td>Chưa có ai nộp bài.'}</table></div>
+    <div class="p tw"><h3>Bảng xếp hạng</h3><small>Mỗi người chỉ tính kết quả cao nhất</small><table>${r.top.map(s=>`<tr class="${s.me?'me':''}"><td>${s.rank}<td>${av(s.uid)} ${esc(s.name)}${s.me?' (bạn)':''}<br><small>${esc(s.className)}</small><td>${score(s)}<td>${s.durationSec}s`).join('')||'<tr><td>Chưa có ai nộp bài.'}</table></div>
     ${n?`<div class="p tw"><h3>Các lần làm của tôi</h3><table>${m.map((s,k)=>`<tr><td>Lần ${n-k}<td><small>${new Date(s.at).toLocaleString('vi-VN')}</small><td>${score(s)}<td>${s.correct}/${s.total} đúng, ${s.durationSec}s`).join('')}</table></div>`:''}`);
 }
 async function reset(i){
@@ -82,12 +82,13 @@ async function sign(kind){
   localStorage.setItem('me',JSON.stringify(me));home();
 }
 async function home(){
-  list=await api('/exams');const t=me.user.role=='teacher',now=Date.now(),f=d=>new Date(d).toLocaleString('vi-VN');
-  $('nav').innerHTML=(t?'<button class="m" onclick="edit()">Đăng đề</button>':'')+'<button onclick="home()">Danh sách / Làm mới</button><button onclick="logout()">Thoát</button>';
+  list=await api('/exams'+(me.guest?'?guest='+me.guest.id:''));const t=me.user.role=='teacher',now=Date.now(),f=d=>new Date(d).toLocaleString('vi-VN');
+  if(!me.guest&&!me.user.id)saveMe(await api('/me'));
+  $('nav').innerHTML=(t?'<button class="m" onclick="edit()">Đăng đề</button>':'')+'<button onclick="home()">Danh sách / Làm mới</button>'+(me.guest?'':`<button onclick="account()">${av(me.user.id,22)} Tài khoản</button>`)+'<button onclick="logout()">Thoát</button>';
   show('<input placeholder="Tìm theo tên đề hoặc môn" id="find" oninput="filter()"><select id="status" onchange="filter()"><option value="">Tất cả đề</option><option value="open">Đang mở</option><option value="soon">Sắp mở</option><option value="over">Đã đóng</option></select><div class="grid">'+(list.map((e,i)=>{
     const soon=e.startTime&&new Date(e.startTime)>now, over=e.endTime&&new Date(e.endTime)<now;
     return `<div class="p" data-st="${soon?'soon':over?'over':'open'}" data-s="${esc((e.title+' '+e.subject).toLowerCase())}"><h3>${esc(e.title)}</h3><p>${esc(e.subject)}, ${e.count} câu, ${e.durationMinutes} phút. ${esc(e.createdBy)}${e.locked?'<br>🔒 Cần mã phòng':''}<br>${soon?'Mở lúc '+f(e.startTime):over?'Đã đóng':e.endTime?'Đóng lúc '+f(e.endTime):'Đang mở'}</p>
-    ${soon||over?'':`<button class="m" onclick="start(${i})">Làm bài</button>`}<button onclick="board(list[${i}].id)">Kết quả của tôi</button>${t&&e.mine?`<button onclick="results(${i})">Xem điểm</button><button onclick="live(${i})">Đang làm</button><button onclick="edit(${i})">Sửa</button><button onclick="share(${i})">Chép link</button><button onclick="reset(${i})">Xóa hết điểm</button><button onclick="del(${i})">Xóa đề</button>`:''}</div>`}).join('')||'<div class="p">Chưa có đề nào.</div>')+'</div>');
+    ${soon||over?'':`<button class="m" onclick="start(${i})">Làm bài</button>`}<button onclick="board(list[${i}].id)">Kết quả của tôi</button>${e.canReview?`<button onclick="review(list[${i}].id)">Xem đáp án</button>`:''}${t&&e.mine?`<button onclick="results(${i})">Xem điểm</button><button onclick="live(${i})">Đang làm</button><button onclick="edit(${i})">Sửa</button><button onclick="share(${i})">Chép link</button><button onclick="reset(${i})">Xóa hết điểm</button><button onclick="del(${i})">Xóa đề</button>`:''}</div>`}).join('')||'<div class="p">Chưa có đề nào.</div>')+'</div>');
   const de=new URLSearchParams(location.search).get('de'),k=list.findIndex(e=>e.id==de);
   if(k>=0){const c=document.querySelectorAll('[data-s]');c.forEach((x,n)=>x.hidden=n!=k)}
 }
@@ -99,7 +100,7 @@ async function results(i){
   const bins=[[0,5,'Dưới 5'],[5,6.5,'5 đến dưới 6,5'],[6.5,8,'6,5 đến dưới 8'],[8,11,'8 đến 10']].map(([a,b,t])=>[t,v.filter(x=>x>=a&&x<b).length]);
   show(`<button onclick="home()">← Quay lại</button><h2>${esc(list[i].title)}</h2><div class="stats"><div class="p">Lượt nộp<b>${n}</b></div><div class="p">Trung bình<b>${n?(v.reduce((a,b)=>a+b,0)/n).toFixed(2):0}</b></div><div class="p">Cao nhất<b>${n?Math.max(...v):0}</b></div></div>
   <div class="p"><h3>Phổ điểm</h3>${bins.map(([t,c])=>`${t}: ${c}<div class="bar" style="width:${n?c/n*100:0}%"></div>`).join('')}</div>
-  <div class="p tw"><button class="m" id="xl">Tải bảng điểm (Excel)</button><table class="diem"><tr><th>STT<th>Tên học sinh<th>Lớp<th>Điểm<th>Số câu đúng<th>Thời gian làm<th>Bắt đầu làm<th>Kết thúc<th>Vi phạm${r.map((x,k)=>`<tr><td>${k+1}<td>${esc(x.name)}<td>${esc(x.className)}<td><b>${x.score}</b>${x.essays?.length?`<button onclick="grade(${i},'${x._id}')">${x.pending?'Chấm tự luận':'Chấm lại'}</button>`:''}<td>${x.correctCount}/${x.totalCount}<td>${took(x.durationSec)}<td>${began(x).toLocaleString('vi-VN')}<td>${new Date(x.createdAt).toLocaleString('vi-VN')}<td>${x.violations||0}`).join('')||'<tr><td colspan="9">Chưa có ai nộp bài.'}</table></div>`);
+  <div class="p tw"><button class="m" id="xl">Tải bảng điểm (Excel)</button><table class="diem"><tr><th>STT<th>Tên học sinh<th>Lớp<th>Điểm<th>Số câu đúng<th>Thời gian làm<th>Bắt đầu làm<th>Kết thúc<th>Vi phạm${r.map((x,k)=>`<tr><td>${k+1}<td>${av(x.userId)} ${esc(x.name)}<td>${esc(x.className)}<td><b>${x.score}</b>${x.essays?.length?`<button onclick="grade(${i},'${x._id}')">${x.pending?'Chấm tự luận':'Chấm lại'}</button>`:''}<td>${x.correctCount}/${x.totalCount}<td>${took(x.durationSec)}<td>${began(x).toLocaleString('vi-VN')}<td>${new Date(x.createdAt).toLocaleString('vi-VN')}<td>${x.violations||0}`).join('')||'<tr><td colspan="9">Chưa có ai nộp bài.'}</table></div>`);
   $('xl').onclick=()=>excel(list[i].title,r).catch(()=>alert('Không tạo được file Excel, hãy kiểm tra mạng rồi thử lại'));
 }
 const took=s=>`${Math.floor(s/60)} phút ${s%60} giây`, began=x=>new Date(new Date(x.createdAt)-x.durationSec*1000);
@@ -132,12 +133,12 @@ async function edit(i){
   show(`<button onclick="confirm('Thoát mà không lưu thay đổi?')&&home()">← Quay lại</button><div class="split"><div class="p"><h2>${e.id?'Sửa đề':'Đăng đề mới'}</h2><input id="ti" placeholder="Tên đề" value="${esc(e.title)}"><input id="su" placeholder="Môn, lớp" value="${esc(e.subject)}">
   Mã phòng (bỏ trống: ai cũng vào được)<input id="co" maxlength="20" autocomplete="off" placeholder="Ví dụ: LOP12A" value="${esc(e.code)}">
   Thời gian làm bài (phút)<input id="du" type="number" min="1" value="${e.durationMinutes}">Giờ mở (bỏ trống: mở ngay)<input id="st" type="datetime-local" value="${local(e.startTime)}">Giờ đóng (bỏ trống: không đóng)<input id="en" type="datetime-local" value="${local(e.endTime)}">
-  <label class="o"><input type="checkbox" id="mon" ${e.monitor?'checked':''}>Chế độ giám sát (bắt buộc toàn màn hình)</label>Số lần vi phạm cho phép (vượt quá sẽ bị nộp bài)<input id="mv" type="number" min="0" value="${e.maxViolations??3}"><label class="o"><input type="checkbox" id="ins" ${e.instant?'checked':''}>Hiện đáp án sau mỗi câu (chế độ ôn tập)</label><label class="o"><input type="checkbox" id="shf" ${e.shuffle?'checked':''}>Trộn câu hỏi và đáp án (mỗi lượt làm một thứ tự khác)</label><button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
+  Cho xem đáp án khi đạt từ mấy điểm (bỏ trống: làm xong là xem được)<input id="sf" type="number" min="0" max="10" step="0.25" placeholder="Ví dụ: 7" value="${e.showFrom??''}"><label class="o"><input type="checkbox" id="mon" ${e.monitor?'checked':''}>Chế độ giám sát (bắt buộc toàn màn hình)</label>Số lần vi phạm cho phép (vượt quá sẽ bị nộp bài)<input id="mv" type="number" min="0" value="${e.maxViolations??3}"><label class="o"><input type="checkbox" id="ins" ${e.instant?'checked':''}>Hiện đáp án sau mỗi câu (chế độ ôn tập)</label><label class="o"><input type="checkbox" id="shf" ${e.shuffle?'checked':''}>Trộn câu hỏi và đáp án (mỗi lượt làm một thứ tự khác)</label><button onclick="sample()">Chèn câu hỏi mẫu</button><br>Chọn file Word, PDF, TXT, JSON, hoặc dán câu hỏi. Đặt dấu * trước đáp án đúng.<input type="file" accept=".docx,.pdf,.txt,.json" onchange="load(this.files[0])">
   <textarea id="tx" rows="12" oninput="preview()" placeholder="Câu 1: Công thức của nước?&#10;*A. H2O&#10;B. CO2">${esc(text)}</textarea><button class="m" id="save">Đăng đề</button></div><div class="pane" id="pv"></div></div>`);
   $('save').onclick=async()=>{
     if(!parsed.length||!parsed.every(valid))return alert('Sửa các câu báo đỏ trước khi đăng');
     const iso=v=>v?new Date(v).toISOString():null;
-    await api('/exams',{id:e.id,title:$('ti').value,subject:$('su').value,code:$('co').value,durationMinutes:$('du').value,startTime:iso($('st').value),endTime:iso($('en').value),instant:$('ins').checked,monitor:$('mon').checked,maxViolations:$('mv').value,shuffle:$('shf').checked,questions:parsed});home();
+    await api('/exams',{id:e.id,title:$('ti').value,subject:$('su').value,code:$('co').value,durationMinutes:$('du').value,startTime:iso($('st').value),endTime:iso($('en').value),instant:$('ins').checked,monitor:$('mon').checked,showFrom:$('sf').value,maxViolations:$('mv').value,shuffle:$('shf').checked,questions:parsed});home();
   };
   preview();
 }
@@ -251,7 +252,7 @@ async function start(i){
   let sent=false,stop=()=>{};const end=Date.now()+e.secondsLeft*1000;
   const submit=async()=>{if(sent)return;sent=true;clearInterval(timer);
     try{const r=await api(url(i)+'/submit',{answers:ans,guest:me.guest});stop();$('app').oninput=null;localStorage.removeItem(key);
-      show(`<div class="p"><div class="score">${r.score}</div><p>${r.pending?'Điểm tạm tính, phần tự luận đang chờ giáo viên chấm. ':''}Đúng ${r.correct}/${r.total} câu tự chấm${r.late?'. Nộp quá giờ nên không được tính điểm':''}</p><button onclick="home()">Về danh sách</button><button class="m" onclick="home().then(()=>board(list[${i}].id))">Xem kết quả của tôi</button></div>`);if(r.score>=8)party()}
+      show(`<div class="p"><div class="score">${r.score}</div><p>${r.pending?'Điểm tạm tính, phần tự luận đang chờ giáo viên chấm. ':''}Đúng ${r.correct}/${r.total} câu tự chấm${r.late?'. Nộp quá giờ nên không được tính điểm':''}</p><button onclick="home()">Về danh sách</button><button class="m" onclick="home().then(()=>board(list[${i}].id))">Xem kết quả của tôi</button>${r.review?`<button onclick="review(list[${i}].id)">Xem đáp án</button>`:''}</div>`);if(r.score>=8)party()}
     catch{sent=false;setTimeout(submit,5000)}};
   $('quit').onclick=()=>{if(confirm('Thoát ra? Đồng hồ vẫn chạy, quá giờ mới nộp sẽ không được tính điểm.')){stop();$('app').oninput=null;home()}};
   $('send').onclick=()=>confirm(`Đã làm ${Object.keys(ans).length}/${e.questions.length} câu. Nộp bài?`)&&submit();
@@ -284,9 +285,45 @@ function watch(i,e,ans,submit,sent){
   }
   ping();return off;
 }
+async function review(id){
+  const d=await api('/exams/'+encodeURIComponent(id)+'/review',{guest:me.guest});
+  const abc=k=>String.fromCharCode(65+k), ds=v=>v===true?'Đúng':v===false?'Sai':'bỏ trống';
+  const body=q=>{
+    if(q.type=='essay')return `<p style="white-space:pre-wrap">Bài của bạn: ${esc(q.given||'(bỏ trống)')}</p>`;
+    if(q.type=='short')return `<p>Bạn trả lời: ${esc(q.given||'(bỏ trống)')}<br>Đáp án: <b>${esc(q.answer)}</b></p>`;
+    return q.options.map((o,k)=>q.type=='ds'
+      ?`<p>${q.given?.[k]===q.answer[k]?'✅':'❌'} ${esc(o)}<br>Đáp án: <b>${ds(q.answer[k])}</b>, bạn chọn: ${ds(q.given?.[k])}</p>`
+      :`<p>${k===q.answer?'✅':k===q.given?'❌':'▫️'} ${abc(k)}. ${esc(o)}${k===q.given?' <b>(bạn chọn)</b>':''}</p>`).join('');
+  };
+  show(`<button onclick="home()">← Quay lại</button><h2>Đáp án: ${esc(d.title)}</h2>`+(d.saved?'':'<p>Lượt làm này không lưu đáp án bạn đã chọn.</p>')+d.questions.map((q,n)=>`<div class="p"><b>Câu ${n+1}.</b> ${esc(q.q)}${body(q)}</div>`).join(''));
+}
+const av=(id,n=28,v='')=>`<img src="/api/avatar/${id&&!id.startsWith('guest:')?id:0}${v}" width="${n}" height="${n}" alt="" style="border-radius:50%;object-fit:cover;vertical-align:middle">`;
+function saveMe(u){me.user={id:u.id,fullName:u.fullName,role:u.role};localStorage.setItem('me',JSON.stringify(me))}
+async function account(){
+  const u=await api('/me');
+  show(`<button onclick="home()">← Quay lại</button><div class="p"><h2>Tài khoản</h2><p>${av(u.id,120,'?v='+Date.now())}</p>Đổi ảnh đại diện<input type="file" accept="image/*" onchange="avatar(this.files[0])"><button onclick="setAvatar('')">Xóa ảnh</button>
+  <p>Vai trò: ${u.role=='teacher'?'Giáo viên':'Học sinh'}<br>Ngày tạo: ${new Date(u.createdAt).toLocaleDateString('vi-VN')}</p>
+  Họ tên<input id="afn" value="${esc(u.fullName)}">Lớp<input id="acl" value="${esc(u.className)}">Tên đăng nhập<input id="aun" value="${esc(u.username)}">
+  Mật khẩu mới (bỏ trống nếu không đổi)<input id="anp" type="password" autocomplete="new-password">Nhập lại mật khẩu mới<input id="anp2" type="password" autocomplete="new-password">
+  Mật khẩu hiện tại (cần khi đổi tên đăng nhập hoặc mật khẩu)<input id="apw" type="password" autocomplete="current-password"><button class="m" onclick="saveAccount()">Lưu thay đổi</button></div>`);
+}
+async function saveAccount(){
+  if($('anp').value!=$('anp2').value)return alert('Hai lần nhập mật khẩu mới không giống nhau');
+  saveMe(await api('/me',{fullName:$('afn').value,className:$('acl').value,username:$('aun').value,newPassword:$('anp').value,password:$('apw').value}));
+  alert('Đã lưu');account();
+}
+async function setAvatar(avatar){await api('/me/avatar',{avatar});account()}
+async function avatar(file){
+  if(!file)return;
+  // Cắt vuông và thu nhỏ còn 160px trước khi gửi
+  try{const img=await createImageBitmap(file),m=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=160;
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,160,160);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);
+    await setAvatar(c.toDataURL('image/jpeg',.85));
+  }catch{alert('Không đổi được ảnh, hãy thử ảnh JPG hoặc PNG khác')}
+}
 async function live(i){
   const d=await api(url(i)+'/live');
-  show(`<button onclick="home()">← Quay lại</button><h2>Đang làm: ${esc(list[i].title)}</h2><div class="p tw" id="live">${d.monitor?`Giám sát bật, cho phép ${d.max} lần vi phạm.`:'Đề này không bật giám sát.'}<table><tr><th>Tên học sinh<th>Lớp<th>Đang ở câu<th>Đã làm<th>Bắt đầu<th>Vi phạm<th>Trạng thái${d.list.map(x=>`<tr><td>${esc(x.name)}<td>${esc(x.className)}<td>${x.current}<td>${x.answered}/${d.total}<td>${new Date(x.startedAt).toLocaleTimeString('vi-VN')}<td><b>${x.violations}</b><td>${x.online?'🟢 Đang làm':'⚪ Mất kết nối'}`).join('')||'<tr><td colspan="7">Chưa có ai đang làm.'}</table></div>`);
+  show(`<button onclick="home()">← Quay lại</button><h2>Đang làm: ${esc(list[i].title)}</h2><div class="p tw" id="live">${d.monitor?`Giám sát bật, cho phép ${d.max} lần vi phạm.`:'Đề này không bật giám sát.'}<table><tr><th>Tên học sinh<th>Lớp<th>Đang ở câu<th>Đã làm<th>Bắt đầu<th>Vi phạm<th>Trạng thái${d.list.map(x=>`<tr><td>${av(x.uid)} ${esc(x.name)}<td>${esc(x.className)}<td>${x.current}<td>${x.answered}/${d.total}<td>${new Date(x.startedAt).toLocaleTimeString('vi-VN')}<td><b>${x.violations}</b><td>${x.online?'🟢 Đang làm':'⚪ Mất kết nối'}`).join('')||'<tr><td colspan="7">Chưa có ai đang làm.'}</table></div>`);
   const box=$('live');setTimeout(()=>{if(box.isConnected)live(i)},5000);
 }
 const cv=$('fx'),cx=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
